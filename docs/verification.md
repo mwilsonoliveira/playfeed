@@ -91,3 +91,21 @@ NAV-03/04: zero results and source/search changes preserve global highlights; li
 NAV-05/06: both entry points navigate to the new page; active navigation, return to home, store/search filtering, external links, network-failure snapshot, expiration, and mobile navigation are tested. Vitest covers combined search/store filters and retaining the selected store when offers disappear.
 
 No backend schema, upstream provider, or dependency changes. Game cards use store-specific styling and icons rather than fabricated cover art. The existing FastAPI test-client deprecation warning remains; the browser runner initially lacked a working Chromium executable and successfully ran after provisioning an isolated temporary Chromium. Docker/production hosting remain unverified.
+
+## Compact sidebar and repository presentation (spec 006)
+
+Validation performed on 2026-12-26:
+
+| Gate | Result |
+| --- | --- |
+| Ruff + ESLint | Passed |
+| TypeScript | Passed |
+| Pytest | 37 passed |
+| Vitest | 8 passed |
+| Next.js production build | Passed |
+| Playwright/Chromium | 12 passed |
+| Visual inspection | 1440 × 780 production build with synthetic data: 553px sidebar, equal client/scroll height, sticky at 90px, no nested scroll |
+
+SB-01–04: tests cover the three-offer limit, store selection, cached offers on failure, empty state, header link with keyboard activation, ad order, sticky positioning across scroll offsets and short/mobile screen flow. The complete directory remains accessible through the header arrow and main navigation. DOC-01: README describes implemented behavior, setup, stack, architecture, quality gates, specs and deployment prerequisites.
+
+No new dependencies, schema or provider changes. The existing FastAPI test-client deprecation warning remains. Local verification uses synthetic test fixtures; hosted CI and Docker deployment have not been verified.

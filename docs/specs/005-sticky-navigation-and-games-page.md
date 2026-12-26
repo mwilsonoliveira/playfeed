@@ -12,3 +12,5 @@
 
 ## Out of scope
 New upstream sources, scrape game/store pages, offers imagery acquisition, ad network, automatic redemption, accounts, game downloads. No database or API contract changes.
+
+Spec 006 supersedes internal sidebar overflow and expansion: desktop sticky when the viewport is sufficiently tall, normal page flow on shorter/mobile screens, at most three preview offers, and an accessible header arrow to the complete directory.

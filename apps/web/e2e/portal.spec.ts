@@ -108,14 +108,14 @@ test("ED-01/02/03: compact source dropdown, editorial rows, mosaic and sidebar",
   expect(new Set(links).size).toBe(links.length);
 });
 
-test("FG-03: real-contract offers, filter, expand, failure fallback and mobile", async ({ page }) => {
+test("FG-03/SB-01: compact preview offers, filter, failure fallback and mobile", async ({ page }) => {
   await page.goto("/");
   const games = page.getByTestId("free-game");
-  await expect(games).toHaveCount(5);
+  await expect(games).toHaveCount(3);
   await expect(games.first()).toHaveAttribute("target", "_blank");
   await expect(games.first()).toHaveAttribute("href", /https:\/\/www.gamerpower.com\/test-/);
-  await page.getByRole("button", {name: "Ver todas as 8 ofertas"}).click();
-  await expect(games).toHaveCount(8);
+  await expect(page.getByRole("button", {name: /Ver todas as|Mostrar menos/})).toHaveCount(0);
+  await expect(page.getByRole("link", {name: "Ver todos os jogos grátis"})).toHaveAttribute("href", "/jogos-gratis");
   await page.getByRole("combobox", {name: "Filtrar jogos por loja"}).click();
   await page.getByRole("option", {name: "Steam", exact: true}).click();
   await expect(games).toHaveCount(3);
@@ -133,7 +133,7 @@ test("FG-03: real-contract offers, filter, expand, failure fallback and mobile",
 });
 
 
-test("NAV-02: ad first, sticky desktop sidebar, scrollable content and mobile flow", async ({ page }) => {
+test("NAV-02/SB-03: compact sticky sidebar without nested scroll and responsive flow", async ({ page }) => {
   await page.setViewportSize({width: 1440, height: 780});
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("/");
@@ -146,10 +146,15 @@ test("NAV-02: ad first, sticky desktop sidebar, scrollable content and mobile fl
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.y)).toBe(90);
   await page.evaluate(() => window.scrollTo(0, 1150));
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.y)).toBe(90);
-  expect(await sidebar.evaluate((el) => el.scrollHeight > el.clientHeight)).toBeTruthy();
-  await sidebar.evaluate((el) => { el.scrollTop = el.scrollHeight; });
-  const link = sidebar.getByRole("link", {name: "Explorar jogos grátis"});
-  expect((await link.boundingBox())!.y + (await link.boundingBox())!.height).toBeLessThan(780);
+  await expect(sidebar).toHaveCSS("overflow-y", "visible");
+  expect(await sidebar.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBeTruthy();
+  expect((await sidebar.boundingBox())!.y + (await sidebar.boundingBox())!.height).toBeLessThan(780);
+  const link = sidebar.getByRole("link", {name: "Ver todos os jogos grátis"});
+  expect((await link.boundingBox())!.y).toBeLessThan((await panel.getByRole("combobox").boundingBox())!.y);
+  await expect(panel.getByText("Explorar jogos grátis")).toHaveCount(0);
+  await page.setViewportSize({width: 1280, height: 650});
+  await expect(sidebar).toHaveCSS("position", "static");
+  await expect(sidebar).toHaveCSS("overflow-y", "visible");
   await page.setViewportSize({width: 390, height: 844});
   await expect(sidebar).toHaveCSS("position", "static");
   await expect(sidebar).toHaveCSS("overflow-y", "visible");
@@ -196,7 +201,7 @@ test("NAV-05/06: navigate to dedicated games page from header and panel; filter,
   await nav.getByRole("link", {name: "Últimas notícias"}).click();
   await expect(page).toHaveURL(/\/#noticias$/);
   await expect(page.getByTestId("highlight-current")).toBeVisible();
-  await page.getByRole("link", {name:"Explorar jogos grátis"}).click();
+  await page.getByRole("link", {name:"Ver todos os jogos grátis"}).click();
   await expect(page).toHaveURL(/\/jogos-gratis$/);
   await expect(offers).toHaveCount(8);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(3);
@@ -230,4 +235,24 @@ test("NAV-03/04: source and search filters affect only news; global highlights r
   await clear.click();
   await expect(cards).toHaveCount(24);
   await expect(current).toContainText("destaque independente");
+});
+
+
+test("SB-02: header arrow remains reachable with zero matching offers", async ({ page }) => {
+  await page.goto("/");
+  const panel = page.getByRole("region", {name: "Jogos grátis"});
+  await page.route("**/api/giveaways", (route) => route.fulfill({json:{
+    items: [], last_success_at:new Date().toISOString(), last_error:null, stale:false,
+  }}));
+  // Wait for client hydration and the refresh listener before dispatching the event.
+  await panel.getByRole("combobox").click();
+  await expect(page.getByRole("option", {name:"Steam", exact:true})).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(panel.getByText(/Nenhuma oferta gratuita ativa/)).toBeVisible();
+  const arrow = panel.getByRole("link", {name:"Ver todos os jogos grátis"});
+  await expect(arrow).toBeVisible();
+  await arrow.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/jogos-gratis$/);
 });
