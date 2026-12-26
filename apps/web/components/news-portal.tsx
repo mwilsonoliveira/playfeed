@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, ArrowDown, ArrowUpRight, CircleAlert, Filter, Globe, Radio, RefreshCw, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUpRight, CircleAlert, Filter, Globe, Radio, RefreshCw, Search, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Feed, RevisionEvent } from "@playfeed/contracts";
 import { formatDate, freshness, mergePages, queryString } from "@/lib/feed";
@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Brand } from "./brand";
 import { ArticleCard } from "./article-card";
 import { FeedSkeleton } from "./feed-skeleton";
+import { HighlightCarousel } from "./highlight-carousel";
+import { BackToTop } from "./back-to-top";
 
 type Strategy = "replace" | "refresh" | "append";
 const EMPTY_FEED: Feed = { items: [], total: 0, offset: 0, limit: 24, revision: -1, last_checked_at: null, last_success_at: null, sources: [] };
@@ -19,7 +21,6 @@ export function NewsPortal({ initial, initialNow }: { initial: Feed | null; init
   const [source, setSource] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(!initial);
-  const [connected, setConnected] = useState(false);
   const [now, setNow] = useState(initialNow);
   const activeRequest = useRef<AbortController | null>(null);
   const latestRevision = useRef(feed.revision);
@@ -78,8 +79,6 @@ export function NewsPortal({ initial, initialNow }: { initial: Feed | null; init
   useEffect(() => {
     // A persistent revision event notifies open pages, while the timer also refreshes source status.
     const stream = new EventSource("/api/events");
-    stream.onopen = () => setConnected(true);
-    stream.onerror = () => setConnected(false);
     stream.addEventListener("revision", (event) => {
       try {
         const value = JSON.parse(event.data) as RevisionEvent;
@@ -102,7 +101,6 @@ export function NewsPortal({ initial, initialNow }: { initial: Feed | null; init
   const enabled = feed.sources.filter((item) => item.enabled);
   const filtered = Boolean(search || source);
   const activeSource = enabled.find((item) => item.id === source);
-  const status = error ? "Sem conexão" : state === "stale" ? "Dados desatualizados" : state === "partial" ? "Atualização parcial" : state === "pending" ? "Aguardando notícias" : connected ? "Atualização ao vivo" : "Atualização periódica";
   const clear = () => { setSource(""); setQuery(""); setSearch(""); };
 
   return <>
@@ -122,17 +120,11 @@ export function NewsPortal({ initial, initialNow }: { initial: Feed | null; init
       </div>
     </header>
     <main className="site-main" id="noticias">
-      <section className="intro">
-        <div>
-          <p className="eyebrow"><span className="live-dot"/><span>O mundo dos games em um só lugar</span></p>
-          <h1>Seu próximo <span>play.</span></h1>
-          <p className="intro-copy">As últimas notícias de games, de quem entende do assunto. Leia diretamente na fonte.</p>
-        </div>
-        <div className="status-panel">
-          <span className={`status-line ${error || state === "stale" ? "status-warning" : ""}`}><Activity size={16}/>{status}</span>
-          <span className="status-time">{feed.last_success_at ? `Última coleta: ${formatDate(feed.last_success_at, true)}` : "Nenhuma coleta concluída"}</span>
-        </div>
-      </section>
+      <div className="update-row" aria-label="Horário da última atualização">
+        <span>Última atualização {feed.last_success_at ? <time dateTime={feed.last_success_at}>{formatDate(feed.last_success_at, true)}</time> : "— aguardando coleta"}</span>
+      </div>
+      <h1 className="sr-only">Playfeed — Notícias de games</h1>
+      {!filtered && feed.items.length > 0 && <HighlightCarousel articles={feed.items}/>}
       <div className="section-toolbar">
         <div className="section-title"><h2>{filtered ? "Resultados" : "Últimas notícias"}</h2><span className="results-count">{feed.total} {feed.total === 1 ? "notícia" : "notícias"}</span></div>
         <Button variant="ghost" aria-label="Atualizar notícias" className="refresh-button" disabled={busy} onClick={() => void load("replace")}><RefreshCw size={16} className={busy ? "animate-spin" : ""}/> <span>Atualizar</span></Button>
@@ -148,7 +140,7 @@ export function NewsPortal({ initial, initialNow }: { initial: Feed | null; init
       {(error || state === "stale" || state === "partial") && <div className="notice" role="status"><CircleAlert size={18}/><span>{error ? "Não foi possível atualizar as notícias. As últimas notícias disponíveis foram preservadas." : state === "stale" ? "A última coleta bem-sucedida ocorreu há mais de 30 minutos." : "Algumas fontes não responderam à última coleta. As notícias anteriores foram preservadas."}</span>{error && <Button variant="outline" onClick={() => void load("replace")}>Tentar novamente</Button>}</div>}
       {busy && feed.items.length === 0 ? <FeedSkeleton /> : feed.items.length ? <>
         <section aria-label="Mosaico de notícias" className="mosaic" aria-busy={busy}>
-          {feed.items.map((article, index) => <ArticleCard key={article.id} article={article} featured={!filtered && index === 0 && feed.items.length >= 3} compact={!filtered && (index === 1 || index === 2) && feed.items.length >= 3}/>)}
+          {feed.items.map((article) => <ArticleCard key={article.id} article={article}/>)}
         </section>
         {feed.items.length < feed.total && <div className="load-more"><Button variant="outline" disabled={busy} onClick={() => void load("append", feed.items.length)}>{busy ? "Carregando..." : "Carregar mais"}<ArrowDown size={16}/></Button></div>}
       </> : <section className="empty-state" aria-live="polite">
@@ -172,5 +164,6 @@ export function NewsPortal({ initial, initialNow }: { initial: Feed | null; init
     <footer className="site-footer">
       <div className="footer-inner"><Brand footer/><p>As notícias pertencem aos respectivos portais. O Playfeed direciona você às publicações originais.</p><a href="#noticias">Voltar ao topo ↑</a></div>
     </footer>
+    <BackToTop/>
   </>;
 }

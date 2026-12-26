@@ -24,3 +24,27 @@ Smoke database and browser fixtures were isolated and are not tracked. These che
 - PF-07: approved thumbnail flag + allow-listed hosts tested; default feeds use source art, not copied article images.
 
 Docker and GitHub Actions execution in the actual deployment remain to be verified. This repo does not provision public hosting.
+
+## BR sources & highlights (spec 003)
+
+Validation performed in development (2026-12-26):
+
+| Gate | Result |
+| --- | --- |
+| Ruff + ESLint | Passed |
+| TypeScript | Passed |
+| Pytest | 30 passed |
+| Vitest | 6 passed |
+| Next.js production build | Passed |
+| Playwright/Chromium | 6 passed |
+| Live ingestion | 464 normalized headlines, 461 visible after exact-title deduplication, from 12 sources |
+| Live image smoke | All six featured images downloaded, resized and cached successfully |
+
+Live ingestion counts before deduplication: Adrenaline 40, Flow Games 10, G1 Games 100, Omelete Games 123, Canaltech Games 7, GameVício 10, GameBlast 25, ND Games 10, PlayStation Blog 10, Xbox Wire Brasil 9, Gematsu 20, Rock Paper Shotgun 100. 448 records contained allow-listed image metadata. IGN Brasil returned HTTP 403 in this environment; its known feed remains configured for retry. Voxl returned 503 and no working structured feed was confirmed; it remains registered but disabled. Omelete uses its official news sitemap filtered to games; Canaltech uses the general RSS filtered to Games. A subsequent Xbox request returned 403, illustrating publisher availability can vary.
+
+BR-01/02: ordered collection, exact-title priority, pagination, filters and migration tests.
+BR-03/06: browser carousel navigation, automatic advance, reduced motion, favicon, scroll-to-top and mobile overflow.
+BR-04/05: parser, image allowlist, size/type checks, cache, variants, browser progressive loading and live image smoke.
+BR-07: all gates above; fixtures and temporary smoke data are excluded from version control.
+
+The FastAPI test client emits a dependency deprecation warning (tests pass). Real image availability depends on publishers; use of thumbnails in production requires checking each publisher's permissions and terms. Docker and CI execution in the deployment environment remain unverified.

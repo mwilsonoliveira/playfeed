@@ -38,3 +38,21 @@ def test_feed_size_limit(db, source):
             assert await ingest_all(db, [source], client) == 0
     asyncio.run(test())
     assert db.feed([source], "", None, 0, 24).sources[0].last_error == "ValueError"
+
+
+def test_priority_order_brazil_before_international(db, source, rss):
+    sources = [source.model_copy(update={"id": f"source-{i}", "priority": i,
+              "feed_url": f"https://news.example.com/feed-{i}", "language": "en" if i == 0 else "pt-BR"})
+               for i in range(6)]
+    order = []
+
+    def respond(request):
+        order.append(request.url.path)
+        return httpx.Response(200, content=rss)
+
+    async def run():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as client:
+            await ingest_all(db, list(reversed(sources)), client)
+
+    asyncio.run(run())
+    assert order == [f"/feed-{i}" for i in (1, 2, 3, 4, 5, 0)]

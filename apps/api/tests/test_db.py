@@ -36,3 +36,49 @@ def test_failure_preserves_news_and_304_clears_error(db, source, rss):
     assert db.save_success(source.id, [], not_modified=True) == 0
     assert db.feed([source], "", None, 0, 24).sources[0].last_error is None
     assert db.conditional_headers(source.id)["If-None-Match"] == '"one"'
+
+
+def test_exact_title_priority_brazil_first_and_pagination(db, source, rss):
+    """BR-01/02: exact duplicate winners do not depend on arrival or date."""
+    from datetime import UTC, datetime, timedelta
+
+    high = source.model_copy(update={"id": "high", "name": "High", "priority": 1})
+    low = source.model_copy(update={"id": "low", "name": "Low", "priority": 2})
+    foreign = source.model_copy(update={"id": "foreign", "language": "en", "priority": 3})
+    now = datetime.now(UTC)
+    base = parse_feed(rss, source)[0]
+
+    def item(config, suffix, title, date):
+        return base.model_copy(update={"id": suffix, "url": f"https://news.example.com/{suffix}",
+                                       "title": title, "source_id": config.id, "source_name": config.name,
+                                       "language": config.language, "published_at": date.isoformat()})
+
+    db.save_success(low.id, [item(low, "low1", "Mesmo título", now),
+                             item(low, "case", "Mesmo Título", now)])
+    db.save_success(foreign.id, [item(foreign, "foreign", "News with newer date", now + timedelta(days=1))])
+    db.save_success(high.id, [item(high, "high1", "Mesmo título", now - timedelta(days=1))])
+    sources = [foreign, low, high]
+    result = db.feed(sources, "", None, 0, 24)
+    assert [a.id for a in result.items] == ["case", "high1", "foreign"]
+    assert result.total == 3
+    assert [a.id for a in db.feed(sources, "", None, 1, 1).items] == ["high1"]
+    assert db.feed(sources, "Mesmo título", None, 0, 10).total == 2
+    assert [a.id for a in db.feed(sources, "", low.id, 0, 10).items] == ["case"]
+    fallback = db.feed([low, high.model_copy(update={"enabled": False})], "", None, 0, 10)
+    assert {a.id for a in fallback.items} == {"low1", "case"}
+
+
+def test_existing_article_image_backfill_updates_revision(db, source, rss):
+    base = parse_feed(rss, source)[0]
+    db.save_success(source.id, [base], '"old"')
+    with db.connection() as conn:
+        conn.execute("PRAGMA user_version=0")
+    db.initialize()
+    assert db.conditional_headers(source.id) == {}
+    revision = db.revision()
+    updated = base.model_copy(update={"image_url": "https://news.example.com/cover.jpg"})
+    assert db.save_success(source.id, [updated]) == 0
+    assert db.get_article(base.id).image_url == updated.image_url
+    assert db.revision() == revision + 1
+    db.save_success(source.id, [updated])
+    assert db.revision() == revision + 1

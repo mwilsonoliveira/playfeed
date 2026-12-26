@@ -2,9 +2,10 @@ import json
 import os
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 from urllib.parse import urlsplit
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -14,7 +15,11 @@ class Source(BaseModel):
     name: str
     language: str
     homepage: str
-    feed_url: str
+    feed_url: str | None = None
+    priority: int = Field(default=1000, ge=0)
+    kind: Literal["feed", "news_sitemap"] = "feed"
+    path_prefixes: list[str] = Field(default_factory=list)
+    categories: list[str] = Field(default_factory=list)
     article_hosts: list[str]
     enabled: bool = True
     allow_thumbnails: bool = False
@@ -22,11 +27,21 @@ class Source(BaseModel):
 
     @field_validator("homepage", "feed_url")
     @classmethod
-    def https_only(cls, value: str) -> str:
+    def https_only(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
         parsed = urlsplit(value)
         if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
             raise ValueError("source URLs must use HTTPS")
         return value
+
+    @model_validator(mode="after")
+    def enabled_requires_feed(self) -> "Source":
+        if self.enabled and not self.feed_url:
+            raise ValueError("enabled sources require a verified feed URL")
+        if self.kind == "news_sitemap" and not self.path_prefixes:
+            raise ValueError("news sitemap requires article section prefixes")
+        return self
 
 
 @dataclass(frozen=True)
@@ -51,4 +66,4 @@ def read_sources(path: Path) -> list[Source]:
     sources = [Source.model_validate(item) for item in json.loads(path.read_text(encoding="utf-8"))]
     if len({s.id for s in sources}) != len(sources):
         raise ValueError("source IDs must be unique")
-    return sources
+    return sorted(sources, key=lambda source: source.priority)

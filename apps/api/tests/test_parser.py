@@ -48,3 +48,41 @@ def test_xml_entity_rejected(source):
 @pytest.mark.parametrize("value", ["", "not a date", "2026-12-26", "2026-12-26T01:00:00"])
 def test_no_guessed_publication_dates(value):
     assert publication_date(value) is None
+
+
+def test_inline_feed_cover_category_and_video_rejection(source):
+    """BR-04: only allow-listed feed artwork, relative URLs and game categories."""
+    source = source.model_copy(update={"allow_thumbnails": True, "image_hosts": ["news.example.com"],
+                                       "categories": ["Games"]})
+    body = b'''<rss xmlns:media="http://search.yahoo.com/mrss/"><channel>
+      <item><title>Game</title><link>/game</link><pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate>
+      <category>Games</category><media:content medium="video" url="https://news.example.com/video"/>
+      <media:thumbnail url="https://news.example.com/tiny.jpg"/>
+      <description><![CDATA[<img src="https://evil.example/pixel.png"><img src="/cover.jpg">]]></description></item>
+      <item><title>Hardware</title><link>/hardware</link><pubDate>Sat, 26 Dec 2026 12:00:00 GMT</pubDate>
+      <category>Hardware</category></item></channel></rss>'''
+    articles = parse_feed(body, source)
+    assert len(articles) == 1
+    assert articles[0].image_url == "https://news.example.com/cover.jpg"
+
+
+def test_rfc_2822_negative_zero_is_utc():
+    assert publication_date("Sun, 20 Dec 2026 11:16:21 -0000") == "2026-12-20T11:16:21+00:00"
+
+
+def test_news_sitemap_only_games_and_image_host(source):
+    source = source.model_copy(update={"kind": "news_sitemap", "path_prefixes": ["/games/"],
+                                       "allow_thumbnails": True, "image_hosts": ["news.example.com"]})
+    raw = b'''<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+      xmlns:news="http://www.google.com/schemas/sitemap-news/0.9"
+      xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+      <url><loc>https://news.example.com/games/one</loc><news:news><news:title>Demo</news:title>
+      <news:publication_date>2026-12-26T12:00:00-03:00</news:publication_date></news:news>
+      <image:image><image:loc>https://news.example.com/cover.webp</image:loc></image:image></url>
+      <url><loc>https://news.example.com/films/two</loc><news:news><news:title>Movie</news:title>
+      <news:publication_date>2026-12-26T12:00:00-03:00</news:publication_date></news:news></url>
+      </urlset>'''
+    result = parse_feed(raw, source)
+    assert len(result) == 1
+    assert result[0].title == "Demo"
+    assert result[0].image_url == "https://news.example.com/cover.webp"

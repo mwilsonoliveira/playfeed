@@ -2,14 +2,16 @@ import asyncio
 import json
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import FastAPI, Query, Request
+import httpx
+from fastapi import FastAPI, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
 from .collector import scheduler
 from .config import Settings, read_sources
 from .db import Database
+from .images import ImageCache
 from .models import Feed
 
 
@@ -36,7 +38,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
         await asyncio.to_thread(db.initialize)
-        task = asyncio.create_task(scheduler(db, sources, settings.interval_seconds)) if settings.scheduler_enabled else None
+        image_client = httpx.AsyncClient(timeout=12, follow_redirects=False,
+                                         headers={"User-Agent": "Playfeed/2.0 RSS thumbnail reader"})
+        _app.state.images = ImageCache(db, sources, settings.db_path.parent / "image-cache", image_client)
+        task = asyncio.create_task(scheduler(db, sources, settings.interval_seconds, _app.state.images)) if settings.scheduler_enabled else None
         try:
             yield
         finally:
@@ -44,6 +49,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                 task.cancel()
                 with suppress(asyncio.CancelledError):
                     await task
+            await image_client.aclose()
 
     app = FastAPI(title="Playfeed API", version="2.0.0", lifespan=lifespan)
     app.state.db = db
@@ -61,6 +67,20 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         limit: Annotated[int, Query(ge=1, le=100)] = 24,
     ) -> Feed:
         return db.feed(sources, q, source, offset, limit)
+
+    @app.get("/v1/images/{article_id}/{variant}", response_class=Response)
+    async def image(
+        request: Request,
+        article_id: Annotated[str, Path(pattern=r"^[a-f0-9]{64}$")],
+        variant: Literal["low", "card", "hero"],
+    ) -> Response:
+        data = await request.app.state.images.get(article_id, variant)
+        if data is None:
+            return Response(status_code=404, headers={"Cache-Control": "public, max-age=300"})
+        return Response(content=data, media_type="image/webp", headers={
+            "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+            "X-Content-Type-Options": "nosniff",
+        })
 
     @app.get("/v1/events")
     async def events() -> StreamingResponse:

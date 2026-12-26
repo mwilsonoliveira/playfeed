@@ -1,29 +1,30 @@
 import { ArrowUpRight, Clock } from "lucide-react";
 import type { Article } from "@playfeed/contracts";
 import { formatDate } from "@/lib/feed";
-import { cn } from "@/lib/utils";
+import { ProgressiveImage } from "./progressive-image";
 
-const theme: Record<string, string> = {
+export const theme: Record<string, string> = {
+  "ign-br": "ign", adrenaline: "adrenaline", "flow-games": "flow", "g1-games": "g1",
+  "canaltech-games": "canaltech", gamevicio: "gamevicio", gameblast: "gameblast", "nd-games": "nd",
   "playstation-br": "ps",
   "xbox-br": "xbox",
   gematsu: "gematsu",
   rps: "rps",
 };
 
-export function ArticleCard({ article, featured = false, compact = false }: {
-  article: Article; featured?: boolean; compact?: boolean;
+export function ArticleArt({ article, variant = "card", eager = false }: {
+  article: Article; variant?: "card" | "hero"; eager?: boolean;
 }) {
-  return <a className={cn("news-card", featured && "featured-card", compact && "compact-card")}
-    data-theme={theme[article.source_id] || "default"} data-testid="article-card"
+  return <div className="card-art" aria-hidden="true">
+    <div className="art-rings" /><span className="art-letter">{article.source_name[0]}</span>
+    <ProgressiveImage key={article.id + article.image_url} article={article} variant={variant} eager={eager}/>
+  </div>;
+}
+
+export function ArticleCard({ article }: { article: Article }) {
+  return <a className="news-card" data-theme={theme[article.source_id] || "default"} data-testid="article-card"
     href={article.url} target="_blank" rel="noopener noreferrer">
-    <div className={cn("card-art", article.image_url && "has-image")} aria-hidden="true">
-      {article.image_url && (
-        // RSS URLs are explicit source opt-ins, and aren't fetched by the Next server.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={article.image_url} alt="" loading={featured ? "eager" : "lazy"} referrerPolicy="no-referrer" />
-      )}
-      {!article.image_url && <><div className="art-rings" /><span className="art-letter">{article.source_name[0]}</span></>}
-    </div>
+    <ArticleArt article={article}/>
     <div className="card-shade" />
     <div className="card-content">
       <div className="card-top">
@@ -31,7 +32,6 @@ export function ArticleCard({ article, featured = false, compact = false }: {
         {article.language !== "pt-BR" && <span className="language-tag">EN</span>}
       </div>
       <div className="card-bottom">
-        {featured && <span className="feature-label">MAIS RECENTE</span>}
         <h3>{article.title}</h3>
         <div className="card-meta"><span><Clock size={14}/>{formatDate(article.published_at)}</span><span className="card-arrow" aria-label="Abrir notícia em nova aba"><ArrowUpRight size={19}/></span></div>
       </div>

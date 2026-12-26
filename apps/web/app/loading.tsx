@@ -4,6 +4,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Loading() {
   return <><header className="site-header"><div className="header-inner"><Brand/></div></header>
-    <main className="site-main"><section className="intro"><div><Skeleton className="w-52 h-4"/><Skeleton className="mt-5 w-80 max-w-full h-16"/><Skeleton className="mt-4 w-96 max-w-full h-5"/></div></section>
-      <div className="mb-6"><Skeleton className="w-56 h-8"/></div><FeedSkeleton/></main></>;
+    <main className="site-main"><div className="update-row"><Skeleton className="ml-auto w-44 h-3"/></div>
+      <div className="highlights highlights-loading"><Skeleton className="h-96 w-full"/><div className="highlight-sidebar">{Array.from({ length: 3 }, (_, i) => <Skeleton key={i} className="h-28 w-full"/>)}</div></div>
+      <div className="mb-6 mt-6"><Skeleton className="w-56 h-8"/></div><FeedSkeleton/></main></>;
 }

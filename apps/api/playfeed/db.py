@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS articles (
   published_at TEXT NOT NULL, image_url TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_articles_date ON articles(published_at DESC, id DESC);
+CREATE INDEX IF NOT EXISTS idx_articles_title ON articles(title);
 CREATE INDEX IF NOT EXISTS idx_articles_source_date ON articles(source_id, published_at DESC, id DESC);
 CREATE TABLE IF NOT EXISTS source_state (
   source_id TEXT PRIMARY KEY, last_checked_at TEXT, last_success_at TEXT,
@@ -47,6 +48,14 @@ class Database:
         with self.connection() as conn:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(SCHEMA)
+            # Existing installations keep every article. Force one unconditional RSS refresh
+            # so previously stored rows can acquire image metadata.
+            if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
+                conn.execute("BEGIN IMMEDIATE")
+                conn.execute("UPDATE source_state SET etag=NULL, last_modified=NULL")
+                if conn.execute("SELECT 1 FROM articles LIMIT 1").fetchone():
+                    conn.execute("UPDATE metadata SET revision=revision+1 WHERE id=1")
+                conn.execute("PRAGMA user_version=1")
 
     def revision(self) -> int:
         with self.connection() as conn:
@@ -71,6 +80,7 @@ class Database:
         with self.connection() as conn:
             conn.execute("BEGIN IMMEDIATE")
             inserted = 0
+            changed = 0
             for article in articles:
                 result = conn.execute(
                     """INSERT OR IGNORE INTO articles
@@ -79,7 +89,14 @@ class Database:
                     article.model_dump(),
                 )
                 inserted += result.rowcount
-            if inserted:
+                changed += result.rowcount
+                if not result.rowcount and article.image_url:
+                    update = conn.execute(
+                        "UPDATE articles SET image_url=? WHERE url=? AND image_url IS NOT ?",
+                        (article.image_url, article.url, article.image_url),
+                    )
+                    changed += update.rowcount
+            if changed:
                 conn.execute("UPDATE metadata SET revision=revision+1 WHERE id=1")
             if not_modified:
                 conn.execute(
@@ -108,11 +125,34 @@ class Database:
                 (source_id, utc_now(), error[:200]),
             )
 
+    def get_article(self, article_id: str) -> Article | None:
+        with self.connection() as conn:
+            row = conn.execute("SELECT * FROM articles WHERE id=?", (article_id,)).fetchone()
+        return Article.model_validate(dict(row)) if row else None
+
     def feed(self, sources: list[Source], q: str, source: str | None, offset: int, limit: int) -> Feed:
-        # Only enabled, configured sources are displayed; disabling a source hides its history.
-        enabled_ids = [s.id for s in sources if s.enabled]
-        conditions = ["source_id IN (" + ",".join("?" for _ in enabled_ids) + ")"] if enabled_ids else ["0"]
-        params: list[str] = enabled_ids.copy()
+        # Rank exact titles globally before search, source filtering and pagination.
+        # Keep alternate publisher rows in storage for fallback when a source is disabled.
+        enabled = sorted((s for s in sources if s.enabled), key=lambda s: s.priority)
+        enabled_ids = [s.id for s in enabled]
+        if enabled:
+            values = ",".join("(?,?,?)" for _ in enabled)
+            ranking = f"VALUES {values}"
+            rank_params = [value for s in enabled for value in (s.id, s.priority, int(s.language == "pt-BR"))]
+        else:
+            ranking = "SELECT NULL, NULL, NULL WHERE 0"
+            rank_params = []
+        cte = f"""
+        WITH source_rank(source_id,priority,is_br) AS ({ranking}),
+        ranked AS (
+          SELECT a.*, r.is_br, ROW_NUMBER() OVER (
+            PARTITION BY a.title COLLATE BINARY
+            ORDER BY r.priority ASC, a.published_at DESC, a.id DESC
+          ) AS title_rank
+          FROM articles a JOIN source_rank r ON r.source_id=a.source_id
+        )"""
+        conditions = ["title_rank=1"]
+        params = rank_params.copy()
         if source:
             conditions.append("source_id=?")
             params.append(source)
@@ -122,16 +162,16 @@ class Database:
             params.extend([value, value])
         where = " AND ".join(conditions)
         with self.connection() as conn:
-            conn.execute("BEGIN")  # Consistent revision, count and items.
-            total = conn.execute(f"SELECT COUNT(*) FROM articles WHERE {where}", params).fetchone()[0]
+            conn.execute("BEGIN")
+            total = conn.execute(f"{cte} SELECT COUNT(*) FROM ranked WHERE {where}", params).fetchone()[0]
             items = conn.execute(
-                f"SELECT * FROM articles WHERE {where} ORDER BY published_at DESC, id DESC LIMIT ? OFFSET ?",
+                f"{cte} SELECT * FROM ranked WHERE {where} ORDER BY is_br DESC, published_at DESC, id DESC LIMIT ? OFFSET ?",
                 [*params, limit, offset],
             ).fetchall()
             revision = conn.execute("SELECT revision FROM metadata WHERE id=1").fetchone()[0]
             states = {row["source_id"]: row for row in conn.execute("SELECT * FROM source_state")}
         statuses = []
-        for configured in sources:
+        for configured in sorted(sources, key=lambda s: s.priority):
             state = states.get(configured.id)
             statuses.append(SourceStatus(
                 id=configured.id, name=configured.name, language=configured.language,
@@ -141,7 +181,11 @@ class Database:
             ))
         checks = [states[s]["last_checked_at"] for s in enabled_ids if s in states]
         successes = [st.last_success_at for st in statuses if st.enabled and st.last_success_at]
-        return Feed(items=[Article.model_validate(dict(row)) for row in items],
-                    total=total, offset=offset, limit=limit, revision=revision,
+        thumbnail_sources = {s.id for s in enabled if s.allow_thumbnails}
+        articles = [Article.model_validate(dict(row)) for row in items]
+        for article in articles:
+            if article.source_id not in thumbnail_sources:
+                article.image_url = None
+        return Feed(items=articles, total=total, offset=offset, limit=limit, revision=revision,
                     last_checked_at=max((v for v in checks if v), default=None),
                     last_success_at=max(successes, default=None), sources=statuses)

@@ -5,6 +5,7 @@ import httpx
 
 from .config import Source
 from .db import Database
+from .images import ImageCache
 from .parser import parse_feed
 
 MAX_BYTES = 8 * 1024 * 1024
@@ -12,6 +13,8 @@ logger = logging.getLogger("playfeed.collector")
 
 
 async def ingest_source(client: httpx.AsyncClient, db: Database, source: Source) -> int:
+    if not source.feed_url:
+        return 0
     try:
         headers = await asyncio.to_thread(db.conditional_headers, source.id)
         async with asyncio.timeout(25):
@@ -53,25 +56,29 @@ async def ingest_all(db: Database, sources: list[Source], client: httpx.AsyncCli
             follow_redirects=False, timeout=httpx.Timeout(20),
             headers={"User-Agent": "Playfeed/2.0 RSS reader", "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"},
         )
-    semaphore = asyncio.Semaphore(4)
-
-    async def run(source: Source) -> int:
-        async with semaphore:
-            return await ingest_source(client, db, source)
-
     try:
-        results = await asyncio.gather(*(run(source) for source in sources if source.enabled))
-        return sum(results)
+        # Exact request order: Brazilian sources first, then international fallback.
+        # Individual fetches remain bounded by timeout and body size.
+        ordered = sorted((source for source in sources if source.enabled), key=lambda s: (s.language != "pt-BR", s.priority))
+        total = 0
+        for source in ordered:
+            total += await ingest_source(client, db, source)
+        return total
     finally:
         if owned:
             await client.aclose()
 
 
-async def scheduler(db: Database, sources: list[Source], interval_seconds: int) -> None:
+async def scheduler(db: Database, sources: list[Source], interval_seconds: int,
+                    image_cache: ImageCache | None = None) -> None:
     while True:
         try:
             added = await ingest_all(db, sources)
             logger.info("ingestion finished; inserted=%d", added)
+            if image_cache:
+                # Prime only the six carousel highlights, with cache hits being cheap.
+                feed = await asyncio.to_thread(db.feed, sources, "", None, 0, 6)
+                await asyncio.gather(*(image_cache.get(article.id, "low") for article in feed.items if article.image_url))
         except Exception:
             logger.exception("ingestion loop failed; will retry")
         await asyncio.sleep(interval_seconds)

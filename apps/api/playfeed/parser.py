@@ -60,8 +60,13 @@ def publication_date(value: str) -> str | None:
             dt = datetime.fromisoformat(value.replace("Z", "+00:00"))
         except ValueError:
             dt = parsedate_to_datetime(value)
-        if dt.tzinfo is None:  # Ambiguous dates are not trusted.
-            return None
+        if dt.tzinfo is None:
+            # RFC 2822 -0000 is explicitly UTC (original local offset unknown).
+            # G1 uses this valid RSS date form; truly absent offsets remain rejected.
+            if value.strip().endswith("-0000"):
+                dt = dt.replace(tzinfo=UTC)
+            else:
+                return None
         return dt.astimezone(UTC).isoformat(timespec="seconds")
     except (TypeError, ValueError, OverflowError):
         return None
@@ -91,24 +96,96 @@ def article_link(node) -> str:
     return ""
 
 
+class FeedImageExtractor(HTMLParser):
+    """Extract only image metadata from the inline feed, never the article page."""
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.urls: list[str] = []
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        data = dict(attrs)
+        if tag == "img":
+            for key in ("data-src", "data-lazy-src", "src"):
+                if data.get(key):
+                    self.urls.append(data[key])
+
+
 def image_link(node, source: Source) -> str | None:
     if not source.allow_thumbnails:
         return None
+    candidates: list[str] = []
+    thumbnails: list[str] = []
     for child in node.iter():
-        if child.tag in (MEDIA + "thumbnail", MEDIA + "content"):
-            url = child.get("url", "")
+        if child.tag == MEDIA + "content" and (
+            child.get("medium") == "image" or child.get("type", "").startswith("image/")
+        ):
+            candidates.append(child.get("url", ""))
+        elif child.tag == MEDIA + "thumbnail":
+            thumbnails.append(child.get("url", ""))
         elif local_name(child.tag) == "enclosure" and child.get("type", "").startswith("image/"):
-            url = child.get("url", "")
-        else:
-            continue
+            candidates.append(child.get("url", ""))
+    # Prefer advertised full image / inline feed cover to a tiny Media RSS thumbnail.
+    for child in node:
+        if local_name(child.tag) in ("description", "encoded", "summary", "content"):
+            extractor = FeedImageExtractor()
+            extractor.feed(child.text or "")
+            extractor.close()
+            candidates.extend(extractor.urls)
+            for image in child.iter():
+                if local_name(image.tag) == "img":
+                    candidates.append(image.get("src", ""))
+    for url in candidates + thumbnails:
         validated = canonical_url(url, source.image_hosts, source.homepage)
         if validated:
             return validated
     return None
 
 
+def matches_category(node, source: Source) -> bool:
+    if not source.categories:
+        return True
+    wanted = {value.casefold() for value in source.categories}
+    categories = {(child.get("term") or child.text or "").strip().casefold()
+                  for child in node if local_name(child.tag) == "category"}
+    return bool(categories & wanted)
+
+
+NEWS_NS = "{http://www.google.com/schemas/sitemap-news/0.9}"
+IMAGE_NS = "{http://www.google.com/schemas/sitemap-image/1.1}"
+SITEMAP_NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+
+
+def parse_news_sitemap(root, source: Source) -> list[Article]:
+    if root.tag != SITEMAP_NS + "urlset":
+        raise ValueError("not a news sitemap")
+    articles = []
+    for node in list(root)[:1000]:
+        if node.tag != SITEMAP_NS + "url":
+            continue
+        url = canonical_url(node.findtext(SITEMAP_NS + "loc", ""), source.article_hosts, source.homepage)
+        if not url or not any(urlsplit(url).path.startswith(prefix) for prefix in source.path_prefixes):
+            continue
+        news = node.find(NEWS_NS + "news")
+        if news is None:
+            continue
+        title = clean_title(news.findtext(NEWS_NS + "title", ""))
+        date = publication_date(news.findtext(NEWS_NS + "publication_date", ""))
+        if not title or not date:
+            continue
+        image = None
+        if source.allow_thumbnails:
+            image = canonical_url(node.findtext(IMAGE_NS + "image/" + IMAGE_NS + "loc", ""),
+                                  source.image_hosts, source.homepage)
+        articles.append(Article(id=hashlib.sha256(url.encode()).hexdigest(), title=title, url=url,
+                                source_id=source.id, source_name=source.name, language=source.language,
+                                published_at=date, image_url=image))
+    return sorted(articles, key=lambda a: a.published_at, reverse=True)[:MAX_ITEMS]
+
+
 def parse_feed(raw: bytes, source: Source) -> list[Article]:
     root = ElementTree.fromstring(raw)
+    if source.kind == "news_sitemap":
+        return parse_news_sitemap(root, source)
     root_name = local_name(root.tag).lower()
     if root_name in ("rss", "rdf"):
         entries = [item for item in root.iter() if local_name(item.tag) == "item"]
@@ -118,6 +195,8 @@ def parse_feed(raw: bytes, source: Source) -> list[Article]:
         raise ValueError("not an RSS/Atom feed")
     articles: list[Article] = []
     for node in entries[:MAX_ITEMS]:
+        if not matches_category(node, source):
+            continue
         title = clean_title(child_text(node, ("title",)))
         url = canonical_url(article_link(node), source.article_hosts, source.homepage)
         date = publication_date(child_text(node, ("pubDate", "published", "date", "updated")))

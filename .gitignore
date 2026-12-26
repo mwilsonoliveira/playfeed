@@ -19,3 +19,5 @@ data/
 .e2e-data/
 *.tsbuildinfo
 next-env.d.ts
+
+image-cache/
