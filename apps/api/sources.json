@@ -1,0 +1,26 @@
+[
+  {
+    "id": "playstation-br", "name": "PlayStation Blog", "language": "pt-BR",
+    "homepage": "https://blog.br.playstation.com/", "feed_url": "https://blog.br.playstation.com/feed/",
+    "article_hosts": ["blog.br.playstation.com"], "enabled": true, "allow_thumbnails": false,
+    "image_hosts": []
+  },
+  {
+    "id": "xbox-br", "name": "Xbox Wire Brasil", "language": "pt-BR",
+    "homepage": "https://news.xbox.com/pt-br/", "feed_url": "https://news.xbox.com/pt-br/feed/",
+    "article_hosts": ["news.xbox.com"], "enabled": true, "allow_thumbnails": false,
+    "image_hosts": []
+  },
+  {
+    "id": "gematsu", "name": "Gematsu", "language": "en",
+    "homepage": "https://www.gematsu.com/", "feed_url": "https://www.gematsu.com/feed",
+    "article_hosts": ["www.gematsu.com", "gematsu.com"], "enabled": true, "allow_thumbnails": false,
+    "image_hosts": []
+  },
+  {
+    "id": "rps", "name": "Rock Paper Shotgun", "language": "en",
+    "homepage": "https://www.rockpapershotgun.com/", "feed_url": "https://www.rockpapershotgun.com/feed",
+    "article_hosts": ["www.rockpapershotgun.com", "rockpapershotgun.com"], "enabled": true,
+    "allow_thumbnails": false, "image_hosts": []
+  }
+]

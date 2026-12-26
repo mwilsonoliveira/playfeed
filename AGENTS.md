@@ -1,0 +1,15 @@
+# Playfeed 2.0 — agent instructions
+
+## Spec-driven development (mandatory)
+1. Read `docs/specs/001-mvp.md`, `docs/specs/002-api.md`, `docs/architecture.md` and relevant ADRs before editing.
+2. For every new feature, add/update a numbered spec with scope, behavior, acceptance criteria, edge cases and test plan **before** implementation; update `docs/specs/README.md`.
+3. Implement small, reviewable changes; add tests mapped to acceptance criteria. Run quality gates, update documentation/traceability, report actual verification and any gaps.
+4. Never silently relax accepted requirements or redefine API contracts. A material architecture change needs an ADR.
+
+## Boundaries
+- `apps/web`: Next.js + TypeScript, App Router, presentation and same-origin proxies. Shared API contract in `packages/contracts`.
+- `apps/api`: FastAPI, SQLite persistence, RSS/Atom ingestion, scheduler, SSE. All source endpoints belong in `sources.json`, versioned.
+- Prefer explicit types, server components for initial data and small client components for interaction. Preserve accessibility, mobile responsiveness and error/loading states.
+- Only public, approved feeds; link to publisher. No article bodies, paywall bypass, arbitrary URL fetch endpoints, fabricated headlines, or automatic scraping. Images opt-in only after checking publisher terms. Never disable TLS verification.
+- Secrets and data files are local/deploy config, never committed. Do not run tests against production databases or external feeds.
+- Use pnpm/Turborepo for web, Python 3.12+ for API. Commands in README. Do not commit generated build artifacts.
