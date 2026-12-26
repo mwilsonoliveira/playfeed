@@ -98,7 +98,7 @@ test("ED-01/02/03: compact source dropdown, editorial rows, mosaic and sidebar",
   await expect(page.locator(".editorial-copy p").first()).toBeVisible();
   const copy = await page.locator(".editorial-copy").first().boundingBox();
   const image = await page.locator(".editorial-image").first().boundingBox();
-  expect(image!.x).toBeGreaterThan(copy!.x);
+  expect(image!.x).toBeLessThan(copy!.x);
   await expect(page.getByRole("region", {name: "Espaço reservado para publicidade"})).toBeVisible();
   const side = await page.locator(".feed-sidebar").boundingBox();
   const main = await page.locator(".feed-primary").boundingBox();
@@ -130,4 +130,104 @@ test("FG-03: real-contract offers, filter, expand, failure fallback and mobile",
   expect(side!.y).toBeGreaterThan(main!.y);
   expect(mosaic!.y).toBeGreaterThan(side!.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+
+test("NAV-02: ad first, sticky desktop sidebar, scrollable content and mobile flow", async ({ page }) => {
+  await page.setViewportSize({width: 1440, height: 780});
+  await page.emulateMedia({reducedMotion: "reduce"});
+  await page.goto("/");
+  const sidebar = page.locator(".feed-sidebar");
+  const ad = sidebar.getByRole("region", {name: "Espaço reservado para publicidade"});
+  const panel = sidebar.getByRole("region", {name: "Jogos grátis"});
+  expect((await ad.boundingBox())!.y).toBeLessThan((await panel.boundingBox())!.y);
+  await expect(sidebar).toHaveCSS("position", "sticky");
+  await page.evaluate(() => window.scrollTo(0, 800));
+  await expect.poll(async () => Math.round((await sidebar.boundingBox())!.y)).toBe(90);
+  await page.evaluate(() => window.scrollTo(0, 1150));
+  await expect.poll(async () => Math.round((await sidebar.boundingBox())!.y)).toBe(90);
+  expect(await sidebar.evaluate((el) => el.scrollHeight > el.clientHeight)).toBeTruthy();
+  await sidebar.evaluate((el) => { el.scrollTop = el.scrollHeight; });
+  const link = sidebar.getByRole("link", {name: "Explorar jogos grátis"});
+  expect((await link.boundingBox())!.y + (await link.boundingBox())!.height).toBeLessThan(780);
+  await page.setViewportSize({width: 390, height: 844});
+  await expect(sidebar).toHaveCSS("position", "static");
+  await expect(sidebar).toHaveCSS("overflow-y", "visible");
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  const image = await page.locator(".editorial-image").first().boundingBox();
+  const copy = await page.locator(".editorial-copy").first().boundingBox();
+  expect(image!.x).toBeLessThan(copy!.x);
+});
+
+test("NAV-05/06: navigate to dedicated games page from header and panel; filter, search, retain offers", async ({ page }) => {
+  await page.goto("/");
+  const nav = page.getByRole("navigation", {name: "Navegação principal"});
+  await nav.getByRole("link", {name: "Jogos grátis", exact:true}).click();
+  await expect(page).toHaveURL(/\/jogos-gratis$/);
+  await expect(page.getByRole("heading", {name: "Jogos grátis", exact:true})).toBeVisible();
+  await expect(nav.getByRole("link", {name: "Jogos grátis", exact:true})).toHaveAttribute("aria-current", "page");
+  const offers = page.getByTestId("free-game");
+  await expect(offers).toHaveCount(8);
+  await expect(offers.first()).toHaveAttribute("target", "_blank");
+  await expect(offers.first()).toHaveAttribute("rel", "noopener noreferrer");
+  await page.getByRole("combobox", {name: "Filtrar jogos por loja"}).click();
+  await page.getByRole("option", {name: "Steam", exact: true}).click();
+  await expect(offers).toHaveCount(3);
+  await page.getByRole("textbox", {name: "Buscar jogos grátis"}).fill("jogo sintético 4");
+  await expect(offers).toHaveCount(1);
+  await page.getByRole("textbox", {name: "Buscar jogos grátis"}).fill("sem ofertas correspondentes");
+  await expect(page.getByRole("heading", {name: "Nenhuma oferta encontrada"})).toBeVisible();
+  await page.getByRole("button", {name: "Limpar filtros"}).click();
+  await expect(offers).toHaveCount(8);
+  await page.route("**/api/giveaways", (route) => route.fulfill({status:503, body:"{}"}));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByText(/Exibindo ofertas da última coleta/)).toBeVisible();
+  await expect(offers).toHaveCount(8);
+  await page.unroute("**/api/giveaways");
+  await page.route("**/api/giveaways", (route) => route.fulfill({json:{
+    items: [{id: 100, title: "Expirado", platforms:["Steam"], url:"https://www.gamerpower.com/test-expired",
+      published_at:new Date(Date.now()-60000).toISOString(), ends_at:new Date(Date.now()-1000).toISOString()}],
+    last_success_at:new Date().toISOString(), last_error:null, stale:false,
+  }}));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByRole("heading", {name:"Nenhuma oferta ativa"})).toBeVisible();
+  await expect(offers).toHaveCount(0);
+  await page.unroute("**/api/giveaways");
+  await nav.getByRole("link", {name: "Últimas notícias"}).click();
+  await expect(page).toHaveURL(/\/#noticias$/);
+  await expect(page.getByTestId("highlight-current")).toBeVisible();
+  await page.getByRole("link", {name:"Explorar jogos grátis"}).click();
+  await expect(page).toHaveURL(/\/jogos-gratis$/);
+  await expect(offers).toHaveCount(8);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(3);
+  await page.setViewportSize({width: 390, height: 844});
+  await expect(nav.getByRole("link", {name: "Últimas notícias"})).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});
+
+test("NAV-03/04: source and search filters affect only news; global highlights refresh through SSE", async ({ page }) => {
+  await page.emulateMedia({reducedMotion:"reduce"});
+  await page.goto("/");
+  const current = page.getByTestId("highlight-current");
+  const heroHref = await current.getAttribute("href");
+  const cards = page.getByTestId("article-card");
+  await page.getByRole("combobox", {name:"Filtrar por fonte"}).click();
+  await page.getByRole("option", {name:"Fonte de Teste EN"}).click();
+  await expect(cards).toHaveCount(14);
+  await expect(current).toHaveAttribute("href", heroHref || "");
+  const title = page.getByRole("heading", {name:"Resultados", exact:true});
+  const clear = page.getByRole("button", {name:"Limpar filtros", exact:true});
+  await expect(clear).toBeVisible();
+  expect(Math.abs((await title.boundingBox())!.y - (await clear.boundingBox())!.y)).toBeLessThan(8);
+  await page.getByRole("textbox", {name:"Buscar notícias"}).fill("nenhum resultado");
+  await expect(page.getByRole("heading", {name:"Nenhuma notícia encontrada"})).toBeVisible();
+  await expect(clear).toHaveCount(1);
+  await expect(current).toHaveAttribute("href", heroHref || "");
+  // SSE must request the global highlights even though the selected source excludes this new article.
+  execFileSync("python", ["-m", "tests.seed_e2e", "--append-highlight"], {cwd:path.resolve(__dirname, "../../api")});
+  await expect(current).toContainText("destaque independente", {timeout:15000});
+  await expect(cards).toHaveCount(0);
+  await clear.click();
+  await expect(cards).toHaveCount(24);
+  await expect(current).toContainText("destaque independente");
 });

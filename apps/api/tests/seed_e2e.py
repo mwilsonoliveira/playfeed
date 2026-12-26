@@ -23,7 +23,7 @@ SOURCES = [
 ]
 
 
-def seed(append: bool) -> None:
+def seed(append: bool, highlight: bool = False) -> None:
     path = Path(__file__).resolve().parents[1] / ".e2e-data"
     path.mkdir(exist_ok=True)
     db_path = path / "test.sqlite"
@@ -52,12 +52,12 @@ def seed(append: bool) -> None:
     for variant, data in make_variants(raw.getvalue()).items():
         (cache / f"{key}-{variant}.webp").write_bytes(data)
     for i, source in enumerate(SOURCES):
-        indices = [99] if append and i == 0 else ([] if append else list(range(i * 14, i * 14 + 14)))
+        indices = [100 if highlight else 99] if append and i == 0 else ([] if append else list(range(i * 14, i * 14 + 14)))
         data = []
         for n in indices:
-            title = "NOTÍCIA SINTÉTICA: atualização ao vivo" if append else f"NOTÍCIA SINTÉTICA: manchete de teste {n:02}"
+            title = ("NOTÍCIA SINTÉTICA: destaque independente" if highlight else "NOTÍCIA SINTÉTICA: atualização ao vivo") if append else f"NOTÍCIA SINTÉTICA: manchete de teste {n:02}"
             url = f"{source.homepage}test-{n}"
-            date = now + timedelta(minutes=1) if append else now - timedelta(minutes=n)
+            date = now + timedelta(minutes=2 if highlight else 1) if append else now - timedelta(minutes=n)
             data.append(Article(id=hashlib.sha256(url.encode()).hexdigest(), title=title, url=url,
                                 source_id=source.id, source_name=source.name, language=source.language,
                                 published_at=date.isoformat(timespec="seconds"),
@@ -68,4 +68,4 @@ def seed(append: bool) -> None:
 
 
 if __name__ == "__main__":
-    seed("--append" in sys.argv)
+    seed("--append" in sys.argv or "--append-highlight" in sys.argv, "--append-highlight" in sys.argv)

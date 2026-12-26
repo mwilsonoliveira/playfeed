@@ -13,3 +13,5 @@
 
 ## Out of scope
 Browser-like exact GX Corner replication, store scraping, permanent free-to-play directory, notifications to device, price history, ads integration, automatic redemption, copied article bodies. The sidebar links to GamerPower listing so users can confirm platform terms and redeem; regional/stock restrictions may apply.
+
+Spec 005 supersedes image placement (left of text), sidebar order/sticky behavior, filter clearing placement and adds the separate /jogos-gratis route while retaining the original home offers panel.

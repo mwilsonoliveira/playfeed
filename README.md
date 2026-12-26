@@ -76,11 +76,15 @@ As miniaturas de desenvolvimento são opt-in por fonte (`allow_thumbnails`, `ima
 Para atualizar uma instalação antiga, pare o servidor, atualize o branch, execute `pnpm install --frozen-lockfile`, ative o venv e execute `python -m pip install -r apps/api/requirements-dev.txt`; reinicie `pnpm dev`. A migração SQLite preserva o histórico e invalida os validadores RSS uma única vez para preencher as imagens e descrições existentes.
 
 
+### Destaques e filtros
+
+O carrossel da home mantém os seis primeiros artigos do feed geral, independente da busca, da fonte selecionada e da paginação. As duas leituras do feed compartilham o mesmo canal SSE e a atualização de fallback, sem alterar a coleta dos portais. O botão Limpar filtros fica no cabeçalho de resultados.
+
 ### Jogos grátis e publicidade
 
-O menu lateral consulta a API pública do [GamerPower](https://www.gamerpower.com/api-read) via um coletor independente (na inicialização e a cada 15 minutos, seguindo `PLAYFEED_INTERVAL_SECONDS`). O snapshot persistente em SQLite é servido por `/v1/giveaways` e pelo proxy same-origin `/api/giveaways`. Não há requisição ao provedor por visitante. O browser atualiza a lista a cada minuto e ao voltar à aba. São exibidos jogos classificados pelo provedor como ativos, com valor original informado; ofertas vencidas são ocultadas, falhas preservam os dados válidos por até 24h. As datas sem fuso do provedor são interpretadas como UTC; consulte a disponibilidade, prazo, região e condições na página de resgate. Não há promessa de ofertas de todas as lojas a todo momento. Atribuição ao GamerPower visível no menu.
+O menu lateral e a página dedicada `/jogos-gratis` consultam a API pública do [GamerPower](https://www.gamerpower.com/api-read) via um coletor independente (na inicialização e a cada 15 minutos, seguindo `PLAYFEED_INTERVAL_SECONDS`). O snapshot persistente em SQLite é servido por `/v1/giveaways` e pelo proxy same-origin `/api/giveaways`. Não há requisição ao provedor por visitante. O browser atualiza a lista a cada minuto e ao voltar à aba. São exibidos jogos classificados pelo provedor como ativos, com valor original informado; ofertas vencidas são ocultadas, falhas preservam os dados válidos por até 24h. As datas sem fuso do provedor são interpretadas como UTC; consulte a disponibilidade, prazo, região e condições na página de resgate. Não há promessa de ofertas de todas as lojas a todo momento. Atribuição ao GamerPower visível no menu e na página. A página lista todas as ofertas válidas e permite buscar por título/plataforma e filtrar pela loja; usa os mesmos dados em cache da home.
 
-O slot de publicidade de 300 × 250 é apenas uma área de layout; nenhum script de anúncios, tracking ou receita foi configurado.
+A publicidade aparece primeiro na coluna lateral sticky em desktop (em mobile a coluna segue o fluxo). O slot de publicidade de 300 × 250 é apenas uma área de layout; nenhum script de anúncios, tracking ou receita foi configurado.
 
 ### Container
 

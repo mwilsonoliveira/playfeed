@@ -71,3 +71,23 @@ FG-01/02: mocked fetch tests verify active game filtering, malformed/oversized r
 FG-03: browser tests verify store filtering, expansion, external links and retaining valid offers on failure.
 
 The offer provider is GamerPower, attribution linked in the UI; no promise of perpetual ownership, region or stock availability. The provider does not specify a timezone for its naive dates; expiry uses UTC as documented in spec 004. The displayed ad area has no ad network attached. News excerpts/images require permission review before public deployment. Docker and GitHub Actions execution in the production deployment environment are not verified. The FastAPI test-client deprecation warning remains.
+
+## Navigation, sticky sidebar and dedicated games page (spec 005)
+
+Validation performed on 2026-12-26 using isolated synthetic fixtures (no upstream requests):
+
+| Gate | Result |
+| --- | --- |
+| Ruff + ESLint | Passed |
+| TypeScript | Passed |
+| Pytest | 37 passed |
+| Vitest | 8 passed |
+| Next.js production build | Passed (/jogos-gratis route included) |
+| Playwright/Chromium | 11 passed |
+| Visual inspection | Desktop 1440px and mobile 390px, production build, no mobile horizontal overflow or browser page errors |
+
+NAV-01/02: browser tests verify thumbnail left/text right in desktop and mobile layouts; ad first; bounded sticky sidebar at two document scroll offsets; short desktop viewport scrolls to the page link; mobile sidebar uses normal flow.
+NAV-03/04: zero results and source/search changes preserve global highlights; live SSE event independently updates the banner while a filter excludes the new article; clearing filters is aligned with Resultados and restores unfiltered first page.
+NAV-05/06: both entry points navigate to the new page; active navigation, return to home, store/search filtering, external links, network-failure snapshot, expiration, and mobile navigation are tested. Vitest covers combined search/store filters and retaining the selected store when offers disappear.
+
+No backend schema, upstream provider, or dependency changes. Game cards use store-specific styling and icons rather than fabricated cover art. The existing FastAPI test-client deprecation warning remains; the browser runner initially lacked a working Chromium executable and successfully ran after provisioning an isolated temporary Chromium. Docker/production hosting remain unverified.

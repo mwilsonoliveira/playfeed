@@ -6,5 +6,6 @@
 | 002 | [API and ingestion](002-api.md) | Implemented; see [verification](../verification.md) |
 | 003 | [Brazilian sources & highlights](003-br-sources-and-news-highlights.md) | Implemented; see [verification](../verification.md) |
 | 004 | [Editorial layout & free games](004-editorial-layout-free-games.md) | Implemented; see [verification](../verification.md) |
+| 005 | [Sticky navigation & games page](005-sticky-navigation-and-games-page.md) | Implemented; see [verification](../verification.md) |
 
 **Workflow:** discovery → spec & acceptance criteria → design/ADR when needed → tests → implementation → verification. Every requirement has an ID; tests refer to IDs. Specs take precedence over incidental implementation details; update them in the same PR if the agreed behavior changes.

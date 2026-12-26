@@ -5,20 +5,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Feed, GiveawayFeed, RevisionEvent } from "@playfeed/contracts";
 import { formatDate, freshness, mergePages, queryString } from "@/lib/feed";
 import { Button } from "@/components/ui/button";
-import { Brand } from "./brand";
+import { SiteHeader, SiteFooter, SearchField } from "./site-shell";
 import { ArticleCard } from "./article-card";
 import { FeedSkeleton } from "./feed-skeleton";
 import { HighlightCarousel } from "./highlight-carousel";
 import { BackToTop } from "./back-to-top";
 import { ArticleRow } from "./article-row";
 import { Select } from "./ui/select";
-import { AdSlot, FreeGames } from "./free-games";
+import { FreeGames } from "./free-games";
+import { AdSlot } from "./giveaway-ui";
 
 type Strategy = "replace" | "refresh" | "append";
 const EMPTY_FEED: Feed = { items: [], total: 0, offset: 0, limit: 24, revision: -1, last_checked_at: null, last_success_at: null, sources: [] };
 
 export function NewsPortal({ initial, initialGiveaways, initialNow }: { initial: Feed | null; initialGiveaways: GiveawayFeed | null; initialNow: number }) {
   const [feed, setFeed] = useState(initial || EMPTY_FEED);
+  // SSR uses the unfiltered feed. Subsequent highlight reads never depend on the list filters.
+  const [globalFeed, setGlobalFeed] = useState(initial);
+  const [highlightError, setHighlightError] = useState(!initial);
+  const highlightRequest = useRef<AbortController | null>(null);
+  const highlightRevision = useRef(initial?.revision ?? -1);
   const [query, setQuery] = useState("");
   const [search, setSearch] = useState("");
   const [source, setSource] = useState("");
@@ -79,18 +85,51 @@ export function NewsPortal({ initial, initialGiveaways, initialNow }: { initial:
     return () => activeRequest.current?.abort();
   }, [load, initial]);
 
+  const refreshHighlights = useCallback(async () => {
+    if (highlightRequest.current) return;
+    const controller = new AbortController();
+    highlightRequest.current = controller;
+    try {
+      const response = await fetch("/api/feed?limit=6&offset=0", { cache: "no-store", signal: controller.signal });
+      if (!response.ok) throw new Error("Highlights unavailable");
+      const next = await response.json() as Feed;
+      if (!controller.signal.aborted) {
+        highlightRevision.current = next.revision;
+        setGlobalFeed(next);
+        setHighlightError(false);
+        setNow(Date.now());
+      }
+    } catch {
+      if (!controller.signal.aborted) setHighlightError(true);
+    } finally {
+      if (highlightRequest.current === controller) highlightRequest.current = null;
+    }
+  }, []);
+
   useEffect(() => {
-    // A persistent revision event notifies open pages, while the timer also refreshes source status.
+    const timer = !initial ? window.setTimeout(() => void refreshHighlights(), 0) : undefined;
+    return () => {
+      window.clearTimeout(timer);
+      highlightRequest.current?.abort();
+      highlightRequest.current = null;
+    };
+  }, [initial, refreshHighlights]);
+
+  useEffect(() => {
+    // One persistent revision stream, two independent reads. Filter changes never alter the
+    // global highlight query; the timer also refreshes source status.
     const stream = new EventSource("/api/events");
     stream.addEventListener("revision", (event) => {
       try {
         const value = JSON.parse(event.data) as RevisionEvent;
         if (value.revision !== latestRevision.current) void load("refresh");
+        if (value.revision !== highlightRevision.current) void refreshHighlights();
       } catch { /* Ignore malformed stream events; periodic refresh will recover. */ }
     });
-    const timer = window.setInterval(() => { setNow(Date.now()); void load("refresh"); }, 60_000);
+    const refresh = () => { setNow(Date.now()); void load("refresh"); void refreshHighlights(); };
+    const timer = window.setInterval(refresh, 60_000);
     const visible = () => {
-      if (document.visibilityState === "visible") void load("refresh");
+      if (document.visibilityState === "visible") refresh();
     };
     document.addEventListener("visibilitychange", visible);
     return () => {
@@ -98,58 +137,46 @@ export function NewsPortal({ initial, initialGiveaways, initialNow }: { initial:
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", visible);
     };
-  }, [load]);
+  }, [load, refreshHighlights]);
 
-  const state = freshness(feed, now);
-  const enabled = feed.sources.filter((item) => item.enabled);
+  const state = freshness(globalFeed || feed, now);
+  const enabled = (globalFeed || feed).sources.filter((item) => item.enabled);
+  const updatedAt = (globalFeed || feed).last_success_at;
   const filtered = Boolean(search || source);
-  const activeSource = enabled.find((item) => item.id === source);
   const clear = () => { setSource(""); setQuery(""); setSearch(""); };
 
   return <>
-    <header className="site-header">
-      <div className="header-inner">
-        <Brand />
-        <nav className="desktop-nav" aria-label="Navegação principal">
-          <a className="nav-active" href="#noticias">Últimas notícias</a>
-          <a href="#jogos-gratis">Jogos grátis</a>
-          <a href="#fontes">Fontes</a>
-        </nav>
-        <label className="search-field">
-          <Search size={18} aria-hidden="true"/>
-          <input aria-label="Buscar notícias" placeholder="Buscar notícias..." value={query}
-            maxLength={150} onChange={(event) => setQuery(event.target.value)} />
-          {query && <button type="button" aria-label="Limpar busca" onClick={() => { setQuery(""); setSearch(""); }}><X size={15}/></button>}
-        </label>
-      </div>
-    </header>
+    <SiteHeader active="news"><SearchField label="Buscar notícias" value={query} onChange={(value) => { setQuery(value); if (!value) setSearch(""); }}/></SiteHeader>
     <main className="site-main" id="noticias">
       <div className="update-row" aria-label="Horário da última atualização">
-        <span>Última atualização {feed.last_success_at ? <time dateTime={feed.last_success_at}>{formatDate(feed.last_success_at, true)}</time> : "— aguardando coleta"}</span>
+        <span>Última atualização {updatedAt ? <time dateTime={updatedAt}>{formatDate(updatedAt, true)}</time> : "— aguardando coleta"}</span>
       </div>
       <h1 className="sr-only">Playfeed — Notícias de games</h1>
-      {!filtered && feed.items.length > 0 && <HighlightCarousel articles={feed.items}/>}
+      {globalFeed && globalFeed.items.length > 0 && <HighlightCarousel articles={globalFeed.items}/>}
       <div className="feed-layout">
         <div className="feed-primary">
           <div className="section-toolbar">
-            <div className="section-title"><h2>{filtered ? "Resultados" : "Últimas notícias"}</h2><span className="results-count">{feed.total} {feed.total === 1 ? "notícia" : "notícias"}</span></div>
+            <div className="section-title">
+              <h2>{filtered ? "Resultados" : "Últimas notícias"}</h2>
+              {filtered && <Button variant="ghost" className="clear-filters" onClick={clear}><X size={14}/> Limpar filtros</Button>}
+              <span className="results-count">{feed.total} {feed.total === 1 ? "notícia" : "notícias"}</span>
+            </div>
             <Select label="Filtrar por fonte" value={source || "all"} onValueChange={(value) => setSource(value === "all" ? "" : value)}
               options={[{value:"all", label:"Todas as fontes"}, ...enabled.map((item) => ({value:item.id, label:item.name}))]} className="source-select"/>
           </div>
-      {filtered && <div className="applied-filters"><span>{activeSource ? activeSource.name : "Todas as fontes"}{search ? ` · “${search}”` : ""}</span><Button variant="ghost" onClick={clear}><X size={14}/> Limpar filtros</Button></div>}
-      {(error || state === "stale" || state === "partial") && <div className="notice" role="status"><CircleAlert size={18}/><span>{error ? "Não foi possível atualizar as notícias. As últimas notícias disponíveis foram preservadas." : state === "stale" ? "A última coleta bem-sucedida ocorreu há mais de 30 minutos." : "Algumas fontes não responderam à última coleta. As notícias anteriores foram preservadas."}</span>{error && <Button variant="outline" onClick={() => void load("replace")}>Tentar novamente</Button>}</div>}
-      {busy && feed.items.length === 0 ? <FeedSkeleton /> : feed.items.length ? <section aria-label="Lista de notícias" className="editorial-list" aria-busy={busy}>
-          {feed.items.slice(0, 4).map((article) => <ArticleRow key={article.id} article={article}/>)}
-        </section> : <section className="empty-state" aria-live="polite">
-        <div className="empty-symbol">{filtered ? <Search size={34}/> : <Radio size={34}/>}</div>
-        <h3>{filtered ? "Nenhuma notícia encontrada" : "O feed está sendo preparado"}</h3>
-        <p>{filtered ? "Tente outro termo ou selecione todas as fontes." : "As notícias aparecerão aqui após a primeira coleta bem-sucedida."}</p>
-        <Button variant="outline" onClick={filtered ? clear : () => void load("replace")}>{filtered ? "Limpar filtros" : "Verificar novamente"}</Button>
-      </section>}
+          {(error || highlightError || state === "stale" || state === "partial") && <div className="notice" role="status"><CircleAlert size={18}/><span>{error ? "Não foi possível atualizar as notícias. As últimas notícias disponíveis foram preservadas." : highlightError ? "Não foi possível atualizar os destaques. As últimas notícias disponíveis foram preservadas." : state === "stale" ? "A última coleta bem-sucedida ocorreu há mais de 30 minutos." : "Algumas fontes não responderam à última coleta. As notícias anteriores foram preservadas."}</span>{(error || highlightError) && <Button variant="outline" onClick={() => { void load("replace"); void refreshHighlights(); }}>Tentar novamente</Button>}</div>}
+          {busy && feed.items.length === 0 ? <FeedSkeleton /> : feed.items.length ? <section aria-label="Lista de notícias" className="editorial-list" aria-busy={busy}>
+            {feed.items.slice(0, 4).map((article) => <ArticleRow key={article.id} article={article}/>)}
+          </section> : <section className="empty-state" aria-live="polite">
+            <div className="empty-symbol">{filtered ? <Search size={34}/> : <Radio size={34}/>}</div>
+            <h3>{filtered ? "Nenhuma notícia encontrada" : "O feed está sendo preparado"}</h3>
+            <p>{filtered ? "Tente outro termo ou selecione todas as fontes." : "As notícias aparecerão aqui após a primeira coleta bem-sucedida."}</p>
+            {!filtered && <Button variant="outline" onClick={() => { void load("replace"); void refreshHighlights(); }}>Verificar novamente</Button>}
+          </section>}
         </div>
         <aside className="feed-sidebar" aria-label="Jogos grátis e publicidade">
-          <FreeGames initial={initialGiveaways} initialNow={initialNow}/>
           <AdSlot/>
+          <FreeGames initial={initialGiveaways} initialNow={initialNow}/>
         </aside>
         <div className="feed-mosaic">
           {feed.items.length > 4 && <section aria-label="Mosaico de notícias" className="mosaic" aria-busy={busy}>
@@ -166,9 +193,7 @@ export function NewsPortal({ initial, initialGiveaways, initialNow }: { initial:
         </div>
       </section>
     </main>
-    <footer className="site-footer">
-      <div className="footer-inner"><Brand footer/><p>As notícias pertencem aos respectivos portais. O Playfeed direciona você às publicações originais.</p><a href="#noticias">Voltar ao topo ↑</a></div>
-    </footer>
+    <SiteFooter topHref="#noticias">As notícias pertencem aos respectivos portais. O Playfeed direciona você às publicações originais.</SiteFooter>
     <BackToTop/>
   </>;
 }
