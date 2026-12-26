@@ -1,0 +1,16 @@
+.git
+**/node_modules
+**/.next
+**/.turbo
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.venv
+**/.e2e-data
+**/data
+**/test-results
+**/playwright-report
+**/.env
+.env.local
+
+**/image-cache

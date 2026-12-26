@@ -1,0 +1,85 @@
+[
+  {
+    "id": "ign-br", "name": "IGN Brasil", "language": "pt-BR", "priority": 1,
+    "homepage": "https://br.ign.com/", "feed_url": "https://br.ign.com/feed.xml",
+    "article_hosts": ["br.ign.com"], "enabled": true, "allow_thumbnails": false,
+    "image_hosts": []
+  },
+  {
+    "id": "adrenaline", "name": "Adrenaline", "language": "pt-BR", "priority": 2,
+    "homepage": "https://www.adrenaline.com.br/games/", "feed_url": "https://www.adrenaline.com.br/games/feed/",
+    "article_hosts": ["www.adrenaline.com.br", "adrenaline.com.br"], "categories": ["Games", "PC Games", "Console", "Playstation", "Xbox", "Nintendo"],
+    "enabled": true, "allow_thumbnails": true, "image_hosts": ["www.adrenaline.com.br", "adrenaline.com.br"]
+  },
+  {
+    "id": "flow-games", "name": "Flow Games", "language": "pt-BR", "priority": 3,
+    "homepage": "https://flowgames.gg/", "feed_url": "https://flowgames.gg/feed/",
+    "article_hosts": ["flowgames.gg", "www.flowgames.gg"], "enabled": true,
+    "allow_thumbnails": true, "image_hosts": ["flowgames.gg", "www.flowgames.gg"]
+  },
+  {
+    "id": "g1-games", "name": "G1 Games", "language": "pt-BR", "priority": 4,
+    "homepage": "https://g1.globo.com/pop-arte/games/", "feed_url": "https://g1.globo.com/rss/g1/pop-arte/games/",
+    "article_hosts": ["g1.globo.com"], "enabled": true, "allow_thumbnails": true,
+    "image_hosts": ["s2-g1.glbimg.com", "s.glbimg.com", "s2.glbimg.com"]
+  },
+  {
+    "id": "omelete-games", "name": "Omelete Games", "language": "pt-BR", "priority": 5,
+    "homepage": "https://www.omelete.com.br/games", "feed_url": "https://www.omelete.com.br/sitemap-news.xml",
+    "kind": "news_sitemap", "path_prefixes": ["/games/"],
+    "article_hosts": ["www.omelete.com.br", "omelete.com.br"], "enabled": true, "allow_thumbnails": true, "image_hosts": ["cdn.ome.lt"]
+  },
+  {
+    "id": "voxl", "name": "Voxl", "language": "pt-BR", "priority": 6,
+    "homepage": "https://voxl.com.br/", "feed_url": null,
+    "article_hosts": ["voxl.com.br", "www.voxl.com.br", "www.tecmundo.com.br"], "enabled": false, "allow_thumbnails": false, "image_hosts": []
+  },
+  {
+    "id": "canaltech-games", "name": "Canaltech Games", "language": "pt-BR", "priority": 7,
+    "homepage": "https://canaltech.com.br/games/", "feed_url": "https://canaltech.com.br/rss/",
+    "article_hosts": ["canaltech.com.br", "www.canaltech.com.br"], "categories": ["Games"], "enabled": true,
+    "allow_thumbnails": true, "image_hosts": ["t.ctcdn.com.br", "tl.ctcdn.com.br"]
+  },
+  {
+    "id": "gamevicio", "name": "GameVício", "language": "pt-BR", "priority": 8,
+    "homepage": "https://www.gamevicio.com/", "feed_url": "https://www.gamevicio.com/feed/",
+    "article_hosts": ["www.gamevicio.com", "gamevicio.com"], "enabled": true,
+    "allow_thumbnails": true, "image_hosts": ["www.gamevicio.com", "gamevicio.com"]
+  },
+  {
+    "id": "gameblast", "name": "GameBlast", "language": "pt-BR", "priority": 9,
+    "homepage": "https://www.gameblast.com.br/", "feed_url": "https://www.gameblast.com.br/feeds/posts/default?alt=rss",
+    "article_hosts": ["www.gameblast.com.br", "gameblast.com.br"], "enabled": true,
+    "allow_thumbnails": true, "image_hosts": ["blogger.googleusercontent.com", "www.gameblast.com.br"]
+  },
+  {
+    "id": "nd-games", "name": "ND Games", "language": "pt-BR", "priority": 10,
+    "homepage": "https://www.ndgames.com.br/", "feed_url": "https://www.ndgames.com.br/feed/",
+    "article_hosts": ["www.ndgames.com.br", "ndgames.com.br"], "enabled": true,
+    "allow_thumbnails": true, "image_hosts": ["www.ndgames.com.br", "ndgames.com.br"]
+  },
+  {
+    "id": "playstation-br", "name": "PlayStation Blog", "language": "pt-BR", "priority": 11,
+    "homepage": "https://blog.br.playstation.com/", "feed_url": "https://blog.br.playstation.com/feed/",
+    "article_hosts": ["blog.br.playstation.com"], "enabled": true, "allow_thumbnails": true,
+    "image_hosts": ["blog.br.playstation.com", "blog.playstation.com"]
+  },
+  {
+    "id": "xbox-br", "name": "Xbox Wire Brasil", "language": "pt-BR", "priority": 12,
+    "homepage": "https://news.xbox.com/pt-br/", "feed_url": "https://news.xbox.com/pt-br/feed/",
+    "article_hosts": ["news.xbox.com"], "enabled": true, "allow_thumbnails": true,
+    "image_hosts": ["news.xbox.com"]
+  },
+  {
+    "id": "gematsu", "name": "Gematsu", "language": "en", "priority": 13,
+    "homepage": "https://www.gematsu.com/", "feed_url": "https://www.gematsu.com/feed",
+    "article_hosts": ["www.gematsu.com", "gematsu.com"], "enabled": true, "allow_thumbnails": true,
+    "image_hosts": ["www.gematsu.com", "gematsu.com"]
+  },
+  {
+    "id": "rps", "name": "Rock Paper Shotgun", "language": "en", "priority": 14,
+    "homepage": "https://www.rockpapershotgun.com/", "feed_url": "https://www.rockpapershotgun.com/feed",
+    "article_hosts": ["www.rockpapershotgun.com", "rockpapershotgun.com"], "enabled": true,
+    "allow_thumbnails": true, "image_hosts": ["assetsio.gnwcdn.com"]
+  }
+]
