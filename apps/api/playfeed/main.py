@@ -11,6 +11,7 @@ from fastapi.responses import StreamingResponse
 from .collector import scheduler
 from .config import Settings, read_sources
 from .db import Database
+from .giveaways import GiveawayFeed, GiveawayStore, giveaway_scheduler
 from .images import ImageCache
 from .models import Feed
 
@@ -34,6 +35,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     db = Database(settings.db_path)
     sources = read_sources(settings.sources_path)
+    giveaways = GiveawayStore(db)
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -42,13 +44,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                                          headers={"User-Agent": "Playfeed/2.0 RSS thumbnail reader"})
         _app.state.images = ImageCache(db, sources, settings.db_path.parent / "image-cache", image_client)
         task = asyncio.create_task(scheduler(db, sources, settings.interval_seconds, _app.state.images)) if settings.scheduler_enabled else None
+        offers_task = asyncio.create_task(giveaway_scheduler(giveaways, settings.interval_seconds)) if settings.scheduler_enabled else None
         try:
             yield
         finally:
-            if task:
-                task.cancel()
-                with suppress(asyncio.CancelledError):
-                    await task
+            for worker in (task, offers_task):
+                if worker:
+                    worker.cancel()
+            for worker in (task, offers_task):
+                if worker:
+                    with suppress(asyncio.CancelledError):
+                        await worker
             await image_client.aclose()
 
     app = FastAPI(title="Playfeed API", version="2.0.0", lifespan=lifespan)
@@ -81,6 +87,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
             "X-Content-Type-Options": "nosniff",
         })
+
+    @app.get("/v1/giveaways", response_model=GiveawayFeed)
+    def free_games() -> GiveawayFeed:
+        return giveaways.read()
 
     @app.get("/v1/events")
     async def events() -> StreamingResponse:

@@ -10,6 +10,7 @@ from PIL import Image
 
 from playfeed.config import Source
 from playfeed.db import Database
+from playfeed.giveaways import Giveaway, GiveawayStore
 from playfeed.images import make_variants
 from playfeed.models import Article
 
@@ -35,6 +36,12 @@ def seed(append: bool) -> None:
     db = Database(db_path)
     db.initialize()
     now = datetime.now(UTC)
+    if not append:
+        GiveawayStore(db).save([
+            Giveaway(id=i+1, title=f"JOGO SINTÉTICO {i+1}", platforms=[("Steam", "Epic Games", "GOG")[i % 3]],
+                     url=f"https://www.gamerpower.com/test-{i+1}", published_at=(now-timedelta(minutes=i)).isoformat(),
+                     ends_at=(now+timedelta(days=2)).isoformat()) for i in range(8)
+        ], now)
     # Synthetic fixture, pre-cached: the E2E test never requests external media.
     raw = io.BytesIO()
     Image.new("RGB", (1280, 720), "#527b56").save(raw, format="PNG")
@@ -54,7 +61,8 @@ def seed(append: bool) -> None:
             data.append(Article(id=hashlib.sha256(url.encode()).hexdigest(), title=title, url=url,
                                 source_id=source.id, source_name=source.name, language=source.language,
                                 published_at=date.isoformat(timespec="seconds"),
-                                image_url=image_url if i == 0 else None))
+                                image_url=image_url if i == 0 else None,
+                                excerpt="Resumo sintetico para validacao da lista editorial."))
         if data:
             db.save_success(source.id, data)
 

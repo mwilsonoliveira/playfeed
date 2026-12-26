@@ -10,7 +10,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS articles (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, url TEXT NOT NULL UNIQUE,
   source_id TEXT NOT NULL, source_name TEXT NOT NULL, language TEXT NOT NULL,
-  published_at TEXT NOT NULL, image_url TEXT
+  published_at TEXT NOT NULL, image_url TEXT, excerpt TEXT
 );
 CREATE INDEX IF NOT EXISTS idx_articles_date ON articles(published_at DESC, id DESC);
 CREATE INDEX IF NOT EXISTS idx_articles_title ON articles(title);
@@ -21,6 +21,10 @@ CREATE TABLE IF NOT EXISTS source_state (
 );
 CREATE TABLE IF NOT EXISTS metadata (id INTEGER PRIMARY KEY CHECK (id = 1), revision INTEGER NOT NULL);
 INSERT OR IGNORE INTO metadata(id, revision) VALUES (1, 0);
+CREATE TABLE IF NOT EXISTS giveaway_snapshot (
+  id INTEGER PRIMARY KEY CHECK (id = 1), items TEXT NOT NULL,
+  last_success_at TEXT, last_error TEXT
+);
 """
 
 
@@ -49,13 +53,15 @@ class Database:
             conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(SCHEMA)
             # Existing installations keep every article. Force one unconditional RSS refresh
-            # so previously stored rows can acquire image metadata.
-            if conn.execute("PRAGMA user_version").fetchone()[0] < 1:
+            # so previously stored rows can acquire image metadata and excerpts.
+            if conn.execute("PRAGMA user_version").fetchone()[0] < 2:
                 conn.execute("BEGIN IMMEDIATE")
+                if "excerpt" not in {row["name"] for row in conn.execute("PRAGMA table_info(articles)")}:
+                    conn.execute("ALTER TABLE articles ADD COLUMN excerpt TEXT")
                 conn.execute("UPDATE source_state SET etag=NULL, last_modified=NULL")
                 if conn.execute("SELECT 1 FROM articles LIMIT 1").fetchone():
                     conn.execute("UPDATE metadata SET revision=revision+1 WHERE id=1")
-                conn.execute("PRAGMA user_version=1")
+                conn.execute("PRAGMA user_version=2")
 
     def revision(self) -> int:
         with self.connection() as conn:
@@ -84,8 +90,8 @@ class Database:
             for article in articles:
                 result = conn.execute(
                     """INSERT OR IGNORE INTO articles
-                       (id,title,url,source_id,source_name,language,published_at,image_url)
-                       VALUES (:id,:title,:url,:source_id,:source_name,:language,:published_at,:image_url)""",
+                       (id,title,url,source_id,source_name,language,published_at,image_url,excerpt)
+                       VALUES (:id,:title,:url,:source_id,:source_name,:language,:published_at,:image_url,:excerpt)""",
                     article.model_dump(),
                 )
                 inserted += result.rowcount
@@ -94,6 +100,12 @@ class Database:
                     update = conn.execute(
                         "UPDATE articles SET image_url=? WHERE url=? AND image_url IS NOT ?",
                         (article.image_url, article.url, article.image_url),
+                    )
+                    changed += update.rowcount
+                if not result.rowcount and article.excerpt:
+                    update = conn.execute(
+                        "UPDATE articles SET excerpt=? WHERE url=? AND excerpt IS NOT ?",
+                        (article.excerpt, article.url, article.excerpt),
                     )
                     changed += update.rowcount
             if changed:

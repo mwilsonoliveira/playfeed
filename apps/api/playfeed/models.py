@@ -10,6 +10,7 @@ class Article(BaseModel):
     language: str
     published_at: str
     image_url: str | None = None
+    excerpt: str | None = None
 
 
 class SourceStatus(BaseModel):

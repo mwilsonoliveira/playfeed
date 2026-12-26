@@ -30,6 +30,53 @@ def clean_title(value: str) -> str:
     return " ".join(" ".join(parser.parts).split())[:400]
 
 
+class ExcerptExtractor(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.parts: list[str] = []
+        self.hidden: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style", "noscript"):
+            self.hidden.append(tag)
+
+    def handle_endtag(self, tag):
+        if self.hidden and self.hidden[-1] == tag:
+            self.hidden.pop()
+
+    def handle_data(self, data):
+        if not self.hidden:
+            self.parts.append(data)
+
+
+def article_excerpt(node) -> str | None:
+    # Only explicit publisher summaries, never full content:encoded or article bodies.
+    for child in node:
+        if local_name(child.tag) not in ("description", "summary"):
+            continue
+        parser = ExcerptExtractor()
+        if len(child):
+            def visible(element):
+                parts = [element.text or ""]
+                for nested in element:
+                    if local_name(nested.tag) not in ("script", "style", "noscript"):
+                        parts.extend(visible(nested))
+                    parts.append(nested.tail or "")
+                return parts
+            parser.feed(" ".join(visible(child)))
+        else:
+            parser.feed(child.text or "")
+        parser.close()
+        words = " ".join(parser.parts).split()
+        result = " ".join(words[:25])
+        if len(result) > 180 or len(words) > 25:
+            result = result[:179].rsplit(" ", 1)[0] if len(result) > 179 and " " in result[:179] else result[:179]
+            result += "…"
+        if result:
+            return result
+    return None
+
+
 def canonical_url(value: str, hosts: list[str], base: str) -> str | None:
     try:
         parsed = urlsplit(urljoin(base, value.strip()))
@@ -211,5 +258,6 @@ def parse_feed(raw: bytes, source: Source) -> list[Article]:
             language=source.language,
             published_at=date,
             image_url=image_link(node, source),
+            excerpt=article_excerpt(node),
         ))
     return articles

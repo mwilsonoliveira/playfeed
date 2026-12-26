@@ -48,3 +48,26 @@ BR-04/05: parser, image allowlist, size/type checks, cache, variants, browser pr
 BR-07: all gates above; fixtures and temporary smoke data are excluded from version control.
 
 The FastAPI test client emits a dependency deprecation warning (tests pass). Real image availability depends on publishers; use of thumbnails in production requires checking each publisher's permissions and terms. Docker and CI execution in the deployment environment remain unverified.
+
+## Editorial layout and free games (spec 004)
+
+Validation performed on 2026-12-26:
+
+| Gate | Result |
+| --- | --- |
+| Ruff + ESLint | Passed |
+| TypeScript | Passed |
+| Pytest | 37 passed |
+| Vitest | 6 passed |
+| Next.js production build | Passed |
+| Playwright/Chromium | 8 passed |
+| Live giveaway API smoke | HTTP 200, 35 validated active offers; Steam, Epic Games, GOG, itch.io and other platforms/stores |
+| Live news backfill | 465 stored articles, 341 with excerpts; 462 visible after exact-title deduplication |
+| Visual inspection | 1440px desktop and 390px mobile, real publisher thumbnails and offer data; no horizontal mobile overflow or browser page errors |
+
+ED-01–03: desktop/mobile browser tests cover removal of refresh/preview labels, Radix dropdown filter, four editorial rows before mosaic, right-hand thumbnails, unique news links, sidebar/ad placement, source links, pagination and SSE.
+ED-04: parser and SQLite tests prove sanitized and bounded excerpts, explicit-source-only extraction and migration/backfill.
+FG-01/02: mocked fetch tests verify active game filtering, malformed/oversized responses, cached failures, successful empty responses, expiry, stale suppression and API snapshot.
+FG-03: browser tests verify store filtering, expansion, external links and retaining valid offers on failure.
+
+The offer provider is GamerPower, attribution linked in the UI; no promise of perpetual ownership, region or stock availability. The provider does not specify a timezone for its naive dates; expiry uses UTC as documented in spec 004. The displayed ad area has no ad network attached. News excerpts/images require permission review before public deployment. Docker and GitHub Actions execution in the production deployment environment are not verified. The FastAPI test-client deprecation warning remains.

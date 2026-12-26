@@ -8,8 +8,8 @@
 
 ## Boundaries
 - `apps/web`: Next.js + TypeScript, App Router, presentation and same-origin proxies. Shared API contract in `packages/contracts`.
-- `apps/api`: FastAPI, SQLite persistence, RSS/Atom/news-sitemap ingestion, scheduler, SSE. All source endpoints belong in `sources.json`, versioned.
+- `apps/api`: FastAPI, SQLite persistence, RSS/Atom/news-sitemap ingestion, scheduler, SSE. All news source endpoints belong in `sources.json`, versioned. The separately specified GamerPower public JSON API endpoint is fixed in the independent giveaway worker.
 - Prefer explicit types, server components for initial data and small client components for interaction. Preserve accessibility, mobile responsiveness and error/loading states.
-- Only public structured publisher XML; link to publisher. No article bodies, paywall bypass, arbitrary URL fetch endpoints, fabricated headlines, or article-page scraping. Thumbnail use is source-level opt-in for local development; confirm publisher terms and permissions before enabling images/sources in a public production deployment. Never disable TLS verification.
+- News ingestion uses only public structured publisher XML; link to publisher. Excerpts must be limited publisher-supplied descriptions/summary, as in spec 004. No article bodies, paywall bypass, arbitrary URL fetch endpoints, fabricated headlines, or article-page scraping. Thumbnail use is source-level opt-in for local development; confirm publisher terms and permissions before enabling images/sources in a public production deployment. Never disable TLS verification.
 - Secrets and data files are local/deploy config, never committed. Do not run tests against production databases or external feeds.
 - Use pnpm/Turborepo for web, Python 3.12+ for API. Commands in README. Do not commit generated build artifacts.

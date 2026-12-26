@@ -11,7 +11,8 @@ test("PF-01/03: mosaic, external links, pagination, search and filters", async (
   await expect(cards.first()).toHaveAttribute("href", /https:\/\/example\.com\/test-/);
   await page.getByRole("button", { name: "Carregar mais" }).click();
   await expect(cards).toHaveCount(28);
-  await page.getByRole("button", { name: "Fonte de Teste EN" }).click();
+  await page.getByRole("combobox", { name: "Filtrar por fonte" }).click();
+  await page.getByRole("option", { name: "Fonte de Teste EN" }).click();
   await expect(cards).toHaveCount(14);
   await page.getByRole("textbox", { name: "Buscar notícias" }).fill("manchete de teste 20");
   await expect(cards).toHaveCount(1);
@@ -43,7 +44,7 @@ test("PF-02: preserves current items on temporary API failure", async ({ page })
   const cards = page.getByTestId("article-card");
   await expect(cards.first()).toBeVisible();
   await page.route("**/api/feed?**", (route) => route.fulfill({ status: 503, body: "{}" }));
-  await page.getByRole("button", { name: "Atualizar notícias" }).click();
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.getByText(/Não foi possível atualizar as notícias/)).toBeVisible();
   await expect(cards.first()).toBeVisible();
 });
@@ -85,4 +86,48 @@ test("BR-03: carousel rotates automatically and respects reduced motion", async 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.clock.fastForward(8000);
   await expect(hero).toHaveAttribute("href", after || "");
+});
+
+
+test("ED-01/02/03: compact source dropdown, editorial rows, mosaic and sidebar", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Atualizar notícias" })).toHaveCount(0);
+  await expect(page.getByText("Também em destaque")).toHaveCount(0);
+  await expect(page.getByRole("region", {name: "Lista de notícias"}).getByTestId("article-card")).toHaveCount(4);
+  await expect(page.getByRole("region", {name: "Mosaico de notícias"}).getByTestId("article-card")).toHaveCount(20);
+  await expect(page.locator(".editorial-copy p").first()).toBeVisible();
+  const copy = await page.locator(".editorial-copy").first().boundingBox();
+  const image = await page.locator(".editorial-image").first().boundingBox();
+  expect(image!.x).toBeGreaterThan(copy!.x);
+  await expect(page.getByRole("region", {name: "Espaço reservado para publicidade"})).toBeVisible();
+  const side = await page.locator(".feed-sidebar").boundingBox();
+  const main = await page.locator(".feed-primary").boundingBox();
+  expect(side!.x).toBeGreaterThan(main!.x);
+  await expect(page.locator(".sources-section .source-link").first()).toHaveAttribute("target", "_blank");
+  const links = await page.getByTestId("article-card").evaluateAll((els) => els.map((el) => el.getAttribute("href")));
+  expect(new Set(links).size).toBe(links.length);
+});
+
+test("FG-03: real-contract offers, filter, expand, failure fallback and mobile", async ({ page }) => {
+  await page.goto("/");
+  const games = page.getByTestId("free-game");
+  await expect(games).toHaveCount(5);
+  await expect(games.first()).toHaveAttribute("target", "_blank");
+  await expect(games.first()).toHaveAttribute("href", /https:\/\/www.gamerpower.com\/test-/);
+  await page.getByRole("button", {name: "Ver todas as 8 ofertas"}).click();
+  await expect(games).toHaveCount(8);
+  await page.getByRole("combobox", {name: "Filtrar jogos por loja"}).click();
+  await page.getByRole("option", {name: "Steam", exact: true}).click();
+  await expect(games).toHaveCount(3);
+  await page.route("**/api/giveaways", (route) => route.fulfill({status:503, body:"{}"}));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByText(/Exibindo ofertas da última coleta/)).toBeVisible();
+  await expect(games).toHaveCount(3);
+  await page.setViewportSize({width: 390, height: 844});
+  const side = await page.locator(".feed-sidebar").boundingBox();
+  const main = await page.locator(".feed-primary").boundingBox();
+  const mosaic = await page.locator(".feed-mosaic").boundingBox();
+  expect(side!.y).toBeGreaterThan(main!.y);
+  expect(mosaic!.y).toBeGreaterThan(side!.y);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 });

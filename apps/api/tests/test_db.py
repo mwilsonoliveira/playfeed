@@ -82,3 +82,20 @@ def test_existing_article_image_backfill_updates_revision(db, source, rss):
     assert db.revision() == revision + 1
     db.save_success(source.id, [updated])
     assert db.revision() == revision + 1
+
+
+def test_ed04_migration_backfills_excerpt_and_preserves_existing(db, source, rss):
+    article = parse_feed(rss, source)[0]
+    db.save_success(source.id, [article], '"previous"')
+    with db.connection() as conn:
+        conn.execute("ALTER TABLE articles DROP COLUMN excerpt")
+        conn.execute("PRAGMA user_version=1")
+    db.initialize()
+    assert db.get_article(article.id).excerpt is None
+    assert db.conditional_headers(source.id) == {}
+    revision = db.revision()
+    enriched = article.model_copy(update={"excerpt": "Publisher summary"})
+    assert db.save_success(source.id, [enriched]) == 0
+    assert db.get_article(article.id).excerpt == enriched.excerpt
+    assert db.revision() == revision + 1
+    assert db.feed([source], "", None, 0, 24).total == 1

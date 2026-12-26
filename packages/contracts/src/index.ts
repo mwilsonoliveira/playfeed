@@ -7,6 +7,7 @@ export interface Article {
   language: string;
   published_at: string;
   image_url: string | null;
+  excerpt?: string | null;
 }
 
 export interface Source {
@@ -32,4 +33,20 @@ export interface Feed {
 
 export interface RevisionEvent {
   revision: number;
+}
+
+export interface Giveaway {
+  id: number;
+  title: string;
+  platforms: string[];
+  published_at: string;
+  ends_at: string | null;
+  url: string;
+}
+
+export interface GiveawayFeed {
+  items: Giveaway[];
+  last_success_at: string | null;
+  last_error: string | null;
+  stale: boolean;
 }

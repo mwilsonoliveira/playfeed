@@ -17,3 +17,5 @@ Add read-only GET /v1/images/{article_id}/{variant} with variant low/card/hero. 
 
 ### Amendment — publisher news sitemap
 The Omelete publishes an official XML news sitemap with structured title, publication date and image URL. Allow a configured `news_sitemap` source kind (same bounded HTTPS/XML ingestion rules, at most 1000 entries inspected, at most 250 parsed results newest-first). Require a configured games-only URL prefix, validate article/image host, never follow sitemap indexes or article links. RSS/Atom remains the default. Sources without a confirmed structured XML endpoint remain disabled.
+
+Spec 004 supersedes the highlight preview heading/counter, manual refresh UI and full-width mosaic with a compact editorial feed and side column.

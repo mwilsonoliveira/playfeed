@@ -60,7 +60,6 @@ export function HighlightCarousel({ articles }: { articles: Article[] }) {
       </div>}
     </div>
     {previews.length > 0 && <div className="highlight-sidebar">
-      <div className="highlight-sidebar-heading"><span>Também em destaque</span><span>{index + 1} / {count}</span></div>
       {previews.map((item) => <button type="button" className="highlight-preview" key={item.id}
         aria-label={`Selecionar notícia: ${item.title}`} onClick={() => setSelected(item.id)}>
         <span className="highlight-preview-art news-card" data-theme={theme[item.source_id] || "default"}><ArticleArt article={item}/></span>

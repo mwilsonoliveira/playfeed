@@ -5,7 +5,7 @@ Portal agregador de notícias de games. As manchetes levam à publicação origi
 ## Stack
 
 - **Monorepo:** pnpm workspaces + Turborepo.
-- **Web:** Next.js App Router, React, TypeScript, Tailwind CSS, componentes no padrão shadcn/ui e Lucide.
+- **Web:** Next.js App Router, React, TypeScript, Tailwind CSS, componentes no padrão shadcn/ui (Select com Radix UI) e Lucide.
 - **API:** Python 3.12+, FastAPI, HTTPX, XML seguro e SQLite/WAL.
 - **Atualização:** coletor RSS/Atom e sitemap de notícias inicia junto à API e roda a cada 15 minutos por padrão. SSE envia revisões em tempo real e o navegador consulta a API a cada minuto como fallback.
 - **Qualidade:** Pytest, Vitest, Playwright, ESLint, Ruff, TypeScript e GitHub Actions.
@@ -31,7 +31,7 @@ Linux/macOS: substitua a criação e ativação do venv por `python3 -m venv .ve
 - API/OpenAPI: http://localhost:8000/docs
 - Health: http://localhost:8000/health
 
-O primeiro carregamento pode estar vazio enquanto a coleta inicial termina. Não há notícias fictícias no portal. A rotina publica somente manchetes das fontes habilitadas; a lista padrão e o cache de miniaturas são destinados à validação local. Confira os termos e permissões dos provedores antes de disponibilizar o portal publicamente.
+O primeiro carregamento pode estar vazio enquanto a coleta inicial termina. Não há notícias fictícias no portal. A rotina publica somente manchetes e pequenos resumos fornecidos pelos feeds habilitados; a lista padrão e o cache de miniaturas são destinados à validação local. Confira os termos e permissões dos provedores antes de disponibilizar o portal publicamente.
 
 ### Qualidade
 
@@ -71,10 +71,16 @@ Variáveis de ambiente (configure no terminal ou na plataforma de hospedagem, se
 
 Fonte nova: adicione URL RSS/Atom (ou sitemap XML de notícias oficial, com prefixos de seção), prioridade, hosts autorizados, idioma e nome em `apps/api/sources.json`. Portais brasileiros são consultados primeiro, na prioridade configurada; duplicatas de título exato mantêm a fonte de maior prioridade. Notícias brasileiras aparecem antes das internacionais, ordenadas por publicação dentro de cada grupo.
 
-As miniaturas de desenvolvimento são opt-in por fonte (`allow_thumbnails`, `image_hosts`); apenas imagens referenciadas nos feeds/sitemap são aceitas. O cache WebP mantém versões de 40/640/1280 px com TTL de 7 dias e limite de limpeza de 256 MiB, no diretório `image-cache/` ao lado do banco. Navegadores recebem cache de 24h. Caso faltem imagens, o card apresenta arte da fonte. Antes do deploy público, revise os direitos e desligue as miniaturas das fontes não autorizadas. Não coloque corpo de matéria no banco. Reinicie a API após alterações na configuração.
+As miniaturas de desenvolvimento são opt-in por fonte (`allow_thumbnails`, `image_hosts`); apenas imagens referenciadas nos feeds/sitemap são aceitas. O cache WebP mantém versões de 40/640/1280 px com TTL de 7 dias e limite de limpeza de 256 MiB, no diretório `image-cache/` ao lado do banco. Navegadores recebem cache de 24h. Caso faltem imagens, o card apresenta arte da fonte. Antes do deploy público, revise os direitos e desligue as miniaturas das fontes não autorizadas. Não coloque corpo de matéria no banco. Os excertos são texto simples, limitados a 25 palavras e 180 caracteres, provenientes somente da descrição/resumo do feed; notícias sem resumo não ganham texto inventado. Reinicie a API após alterações na configuração.
 
-Para atualizar uma instalação antiga, pare o servidor, atualize o branch, ative o venv e execute `python -m pip install -r apps/api/requirements-dev.txt`; reinicie `pnpm dev`. A migração SQLite preserva o histórico e invalida os validadores RSS uma única vez para preencher as imagens existentes.
+Para atualizar uma instalação antiga, pare o servidor, atualize o branch, execute `pnpm install --frozen-lockfile`, ative o venv e execute `python -m pip install -r apps/api/requirements-dev.txt`; reinicie `pnpm dev`. A migração SQLite preserva o histórico e invalida os validadores RSS uma única vez para preencher as imagens e descrições existentes.
 
+
+### Jogos grátis e publicidade
+
+O menu lateral consulta a API pública do [GamerPower](https://www.gamerpower.com/api-read) via um coletor independente (na inicialização e a cada 15 minutos, seguindo `PLAYFEED_INTERVAL_SECONDS`). O snapshot persistente em SQLite é servido por `/v1/giveaways` e pelo proxy same-origin `/api/giveaways`. Não há requisição ao provedor por visitante. O browser atualiza a lista a cada minuto e ao voltar à aba. São exibidos jogos classificados pelo provedor como ativos, com valor original informado; ofertas vencidas são ocultadas, falhas preservam os dados válidos por até 24h. As datas sem fuso do provedor são interpretadas como UTC; consulte a disponibilidade, prazo, região e condições na página de resgate. Não há promessa de ofertas de todas as lojas a todo momento. Atribuição ao GamerPower visível no menu.
+
+O slot de publicidade de 300 × 250 é apenas uma área de layout; nenhum script de anúncios, tracking ou receita foi configurado.
 
 ### Container
 

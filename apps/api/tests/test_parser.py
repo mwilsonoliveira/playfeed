@@ -86,3 +86,27 @@ def test_news_sitemap_only_games_and_image_host(source):
     assert len(result) == 1
     assert result[0].title == "Demo"
     assert result[0].image_url == "https://news.example.com/cover.webp"
+
+
+def test_ed04_excerpt_only_from_summary_and_sanitized(source, rss):
+    long = ("word " * 50).encode()
+    raw = rss.replace(b'<title>Demo &amp; test</title>',
+                      b'<title>Demo &amp; test</title><description><![CDATA[<p>First &amp; second</p>'
+                      b'<script>hidden()</script><style>.secret{}</style> ' + long + b']]></description>')
+    items = parse_feed(raw, source)
+    excerpt = items[0].excerpt
+    assert excerpt.startswith("First & second")
+    assert "hidden" not in excerpt and "secret" not in excerpt
+    assert len(excerpt) <= 180 and len(excerpt.split()) <= 25
+    assert excerpt.endswith("…") and items[1].excerpt is None
+    raw = rss.replace(b'<title>Demo &amp; test</title>', b'<title>Demo &amp; test</title><content>Full body</content>')
+    assert parse_feed(raw, source)[0].excerpt is None
+
+
+def test_ed04_atom_summary_with_nested_markup(source):
+    raw = b'''<feed xmlns="http://www.w3.org/2005/Atom"><entry>
+      <title>Excerpt</title><link href="https://news.example.com/a"/>
+      <published>2026-12-26T12:00:00Z</published>
+      <summary type="xhtml"><div xmlns="http://www.w3.org/1999/xhtml"><b>Visible</b><script>hidden</script> words.</div></summary>
+      </entry></feed>'''
+    assert parse_feed(raw, source)[0].excerpt == "Visible words."
