@@ -1,0 +1,7 @@
+# ADR 0002 — Turso Cloud persistence and scheduled ingestion
+
+Status: accepted for the cloud MVP; supersedes ADR 0001's single-host production assumption, not its frontend/API contracts.
+
+Turso Cloud libSQL supports a SQLite-compatible SQL interface without requiring an always-on server or filesystem on Render Free. Use the documented Hrana HTTP v2 protocol through the existing httpx dependency for a bounded portable adapter, including bind parameters, atomic batches and rollback. Keep SQLite WAL for local development/tests and Docker single-host deployments. Avoid cloud-only UDFs/PRAGMAs; store casefolded values and migration metadata. Separate writer (GitHub Actions, protected main credentials) from read-only API (Render). Keep local scheduler enabled by default; remote serving disables it. Cache recent revision reads and unfiltered feed snapshots locally to limit row reads. Cloud image cache is disposable, and thumbnails remain opt-in after rights review. A future paid always-on host or shared CDN can improve cold starts and image cache durability.
+
+Alternatives: Supabase or Neon Postgres would require SQL dialect/driver changes; persistent disks on Render require paid compute. Free Render can suspend, GitHub schedules may be delayed, and quotas are shared. See spec 007 and official docs: https://render.com/docs/free, https://turso.tech/pricing, https://docs.turso.tech/cloud/limitations, https://github.com/tursodatabase/libsql/blob/main/docs/HTTP_V2_SPEC.md.

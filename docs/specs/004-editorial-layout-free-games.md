@@ -17,3 +17,5 @@ Browser-like exact GX Corner replication, store scraping, permanent free-to-play
 Spec 005 supersedes image placement (left of text), sidebar order/sticky behavior, filter clearing placement and adds the separate /jogos-gratis route while retaining the original home offers panel.
 
 Spec 006 supersedes the five-offer expandable preview: the panel shows at most three matching offers and links to the full directory using a header arrow.
+
+Spec 007 supports external scheduled one-shot refreshes of the same independent persistent giveaway snapshot using Turso; the local scheduler and API contract remain unchanged.

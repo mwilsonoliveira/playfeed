@@ -21,3 +21,5 @@ The Omelete publishes an official XML news sitemap with structured title, public
 Spec 004 supersedes the highlight preview heading/counter, manual refresh UI and full-width mosaic with a compact editorial feed and side column.
 
 Spec 005 supersedes hiding highlights on filtered results: highlights always display the independent global feed, refreshed independently of the filtered list.
+
+Spec 007 adds ephemeral best-effort image caching in free cloud hosting and defaults cloud thumbnails off pending publisher permission. Local behavior and source-level opt-in remain unchanged.
