@@ -30,3 +30,17 @@ See `apps/api/sources.json` for priority order and individual permissions. The l
 
 ## Quality gates
 `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, and optional `pnpm test:e2e`. See README for setup.
+
+## Low-cost cloud profile (spec 007 / ADR 0002)
+
+```mermaid
+flowchart LR
+    Publishers[RSS / Atom / Sitemap] --> Job[GitHub Actions every 15 min]
+    GamerPower --> Job
+    Job -->|database-scoped write token| Turso[(Turso Cloud libSQL)]
+    Turso -->|database-scoped read-only token| Render[Render Free · FastAPI]
+    Render --> Vercel[Vercel Next.js]
+    Vercel --> Browser
+```
+
+Local SQLite WAL and local startup scheduler remain available; production on Render uses the same SQL model through the libSQL HTTP pipeline, without a local database file. Scheduled collection runs serially under GitHub Actions concurrency, with no public mutation endpoint. The schema-version table replaces cloud-incompatible PRAGMAs; indexed exact titles and stored Unicode-casefolded search values preserve existing behavior. A 15s shared revision cache and bounded 30s first-page content cache limit repeated expensive database reads. Render can suspend after 15 minutes without inbound traffic; wake-ups can be slow. Its image cache is disposable; thumbnail serving is disabled until permissions are reviewed. See README for secret setup and deployment sequence.

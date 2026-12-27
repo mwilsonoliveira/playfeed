@@ -1,6 +1,6 @@
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -50,6 +50,16 @@ class Settings:
     sources_path: Path = ROOT / "sources.json"
     interval_seconds: int = 900
     scheduler_enabled: bool = True
+    turso_url: str | None = None
+    turso_token: str | None = field(default=None, repr=False)
+    turso_read_only: bool = False
+    thumbnails_enabled: bool = True
+
+    def __post_init__(self):
+        if bool(self.turso_url) != bool(self.turso_token):
+            raise ValueError("TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must be configured together")
+        if self.turso_read_only and (not self.turso_url or self.scheduler_enabled):
+            raise ValueError("Remote read-only serving requires Turso and disabled schedulers")
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -58,7 +68,11 @@ class Settings:
             db_path=Path(os.getenv("PLAYFEED_DB_PATH", str(ROOT / "data" / "playfeed.sqlite"))),
             sources_path=Path(os.getenv("PLAYFEED_SOURCES_PATH", str(ROOT / "sources.json"))),
             interval_seconds=interval,
-            scheduler_enabled=os.getenv("PLAYFEED_SCHEDULER_ENABLED", "true").lower() == "true",
+            scheduler_enabled=os.getenv("PLAYFEED_SCHEDULER_ENABLED", "false" if os.getenv("TURSO_DATABASE_URL") else "true").lower() == "true",
+            turso_url=os.getenv("TURSO_DATABASE_URL") or None,
+            turso_token=os.getenv("TURSO_AUTH_TOKEN") or None,
+            turso_read_only=os.getenv("PLAYFEED_TURSO_READ_ONLY", "false").lower() == "true",
+            thumbnails_enabled=os.getenv("PLAYFEED_THUMBNAILS_ENABLED", "true").lower() == "true",
         )
 
 

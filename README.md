@@ -53,7 +53,7 @@ flowchart LR
     F --> H["Playfeed · Notícias e jogos grátis"]
 ```
 
-Os dois coletores são iniciados com a API e executados a cada **15 minutos por padrão**. O servidor disponibiliza snapshots, e a web combina renderização inicial no servidor, SSE para revisão das notícias e polling a cada minuto como fallback. Nenhuma visita dispara uma coleta nos portais externos.
+No desenvolvimento local, os dois coletores são iniciados com a API e executados a cada **15 minutos por padrão**. No perfil cloud, os mesmos coletores são executados separadamente via GitHub Actions. O servidor disponibiliza snapshots, e a web combina renderização inicial no servidor, SSE para revisão das notícias e polling a cada minuto como fallback. Nenhuma visita dispara uma coleta nos portais externos.
 
 ### Stack
 
@@ -214,13 +214,17 @@ Toda funcionalidade começa por uma spec numerada, com critérios de aceite e pl
 3. Implemente e adicione testes rastreáveis.
 4. Execute os quality gates, atualize a verificação e abra um pull request.
 
+## Deploy gratuito (Vercel + Render + Turso)
+
+A opção cloud mantém os dados duráveis no Turso Cloud (libSQL), usa o Render Free para o FastAPI somente leitura e executa os dois coletores no GitHub Actions a cada 15 minutos. O SQLite local e o Docker Compose continuam disponíveis. Consulte o [guia de deploy e configuração segura das credenciais](docs/deploy-cloud.md), [spec 007](docs/specs/007-turso-cloud-deployment.md) e [ADR 0002](docs/adr/0002-turso-cloud.md). O Render Free pode suspender após inatividade e o cache local de imagens é descartável.
+
 ## Uso responsável e produção
 
 O Playfeed agrega metadados e direciona tráfego aos portais; não republica o corpo das matérias. As fontes e miniaturas estão configuradas para desenvolvimento: revise os termos e permissões de cada provedor antes de disponibilizar publicamente. A atribuição ao GamerPower permanece visível.
 
 O espaço de publicidade é apenas uma área reservada de layout, sem integração com redes de anúncios. Não há contas, comentários ou admin de fontes neste MVP.
 
-Para disponibilizar em produção, configure hospedagem contínua (a coleta precisa rodar 24/7), domínio/HTTPS, volume persistente, proxy com streaming SSE, monitoramento e backups. Não use armazenamento efêmero ou funções serverless curtas para os coletores. A API deve operar em uma única réplica no desenho atual; em escala horizontal, evolua para PostgreSQL e um worker com lock distribuído.
+Para disponibilizar em produção, configure persistência durável, coleta independente, domínio/HTTPS, proxy com streaming SSE, monitoramento e backups. Não use armazenamento efêmero ou funções serverless curtas para os coletores. A API deve operar em uma única réplica no desenho atual; em escala horizontal, evolua para PostgreSQL e um worker com lock distribuído.
 
 ---
 

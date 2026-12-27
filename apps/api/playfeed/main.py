@@ -20,7 +20,7 @@ async def revision_events(db: Database, poll_seconds: float = 2.0) -> AsyncItera
     last = None
     heartbeat = 0.0
     while True:
-        revision = await asyncio.to_thread(db.revision)
+        revision = await asyncio.to_thread(db.shared_revision)
         if revision != last:
             yield "event: revision\ndata: " + json.dumps({"revision": revision}) + "\n\n"
             last, heartbeat = revision, 0.0
@@ -33,8 +33,10 @@ async def revision_events(db: Database, poll_seconds: float = 2.0) -> AsyncItera
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
-    db = Database(settings.db_path)
+    db = Database.from_settings(settings)
     sources = read_sources(settings.sources_path)
+    if not settings.thumbnails_enabled:
+        sources = [source.model_copy(update={"allow_thumbnails": False}) for source in sources]
     giveaways = GiveawayStore(db)
 
     @asynccontextmanager

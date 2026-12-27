@@ -109,3 +109,14 @@ Validation performed on 2026-12-26:
 SB-01–04: tests cover the three-offer limit, store selection, cached offers on failure, empty state, header link with keyboard activation, ad order, sticky positioning across scroll offsets and short/mobile screen flow. The complete directory remains accessible through the header arrow and main navigation. DOC-01: README describes implemented behavior, setup, stack, architecture, quality gates, specs and deployment prerequisites.
 
 No new dependencies, schema or provider changes. The existing FastAPI test-client deprecation warning remains. Local verification uses synthetic test fixtures; hosted CI and Docker deployment have not been verified.
+
+## Turso cloud profile (spec 007)
+
+Local checks:
+- Ruff/ESLint, TypeScript, production Next.js build: passed.
+- Pytest: 46 passed (including 9 new cloud/portable migration tests), existing FastAPI test-client dependency warning.
+- Vitest: 8 passed.
+- Playwright: runner could not start Chromium (system executable target missing and installer blocked by network). Tests did not exercise the application in this environment. Hosted CI remains necessary.
+- Remote protocol tests use an isolated SQLite-backed HTTP fixture; no actual Turso credentials or production DB. They verify parameter encoding, transaction/rollback, batching, pagination/search, persistent revision, shared revision cache and feed invalidation, migration, read-only startup, and standalone collector independence.
+
+Production setup (secrets, workflow first run, Render and Vercel smoke checks) is pending authentication and provisioning. Do not claim live deployment until these complete.
