@@ -16,7 +16,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS articles (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, url TEXT NOT NULL UNIQUE,
   source_id TEXT NOT NULL, source_name TEXT NOT NULL, language TEXT NOT NULL,
-  published_at TEXT NOT NULL, image_url TEXT, excerpt TEXT, author TEXT,
+  published_at TEXT NOT NULL, image_url TEXT, excerpt TEXT, author TEXT, image_credit TEXT,
   search_title TEXT NOT NULL DEFAULT '', search_source TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_articles_date ON articles(published_at DESC, id DESC);
@@ -84,7 +84,7 @@ class Database:
             with self.connection() as conn:
                 if self.read_only:
                     version = conn.execute("SELECT version FROM schema_version WHERE id=1").fetchone()
-                    if not version or version[0] not in (3, 4):
+                    if not version or version[0] not in (3, 4, 5):
                         raise RuntimeError("Initialize the remote database with the collector before serving")
                     conn.execute("SELECT search_title, search_source FROM articles LIMIT 1")
                     return
@@ -92,11 +92,12 @@ class Database:
                 conn.execute("BEGIN IMMEDIATE")
                 self._many(conn, [(sql.strip(), ()) for sql in SCHEMA.split(";") if sql.strip()])
                 version = conn.execute("SELECT version FROM schema_version WHERE id=1").fetchone()
-                if not version or version[0] < 4:
+                if not version or version[0] < 5:
                     self._migrate_search(conn)
                     self._migrate_attribution(conn)
-                    conn.execute("INSERT INTO schema_version VALUES (1,4) ON CONFLICT(id) DO UPDATE SET version=4")
-                elif version[0] != 4:
+                    self._migrate_image_credit(conn)
+                    conn.execute("INSERT INTO schema_version VALUES (1,5) ON CONFLICT(id) DO UPDATE SET version=5")
+                elif version[0] != 5:
                     raise RuntimeError("Unsupported remote schema version")
             return
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -115,7 +116,8 @@ class Database:
                 conn.execute("PRAGMA user_version=2")
             self._migrate_search(conn)
             self._migrate_attribution(conn)
-            conn.execute("INSERT INTO schema_version VALUES (1,4) ON CONFLICT(id) DO UPDATE SET version=4")
+            self._migrate_image_credit(conn)
+            conn.execute("INSERT INTO schema_version VALUES (1,5) ON CONFLICT(id) DO UPDATE SET version=5")
 
     def _migrate_search(self, conn):
         cols = {row["name"] for row in conn.execute("PRAGMA table_info(articles)")}
@@ -135,6 +137,13 @@ class Database:
         if "author" not in columns:
             conn.execute("ALTER TABLE articles ADD COLUMN author TEXT")
             conn.execute("UPDATE source_state SET etag=NULL, last_modified=NULL WHERE source_id='gameblast'")
+
+    def _migrate_image_credit(self, conn):
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(articles)")}
+        if "image_credit" not in columns:
+            conn.execute("ALTER TABLE articles ADD COLUMN image_credit TEXT")
+            # Backfill contributor/explicit media credit and newly enabled publisher images once.
+            conn.execute("UPDATE source_state SET etag=NULL, last_modified=NULL")
 
     def revision(self) -> int:
         with self.connection() as conn:
@@ -173,8 +182,8 @@ class Database:
             conn.execute("BEGIN IMMEDIATE")
             inserts = self._many(conn, [
                 ("""INSERT OR IGNORE INTO articles
-                   (id,title,url,source_id,source_name,language,published_at,image_url,excerpt,author,search_title,search_source)
-                   VALUES (:id,:title,:url,:source_id,:source_name,:language,:published_at,:image_url,:excerpt,:author,
+                   (id,title,url,source_id,source_name,language,published_at,image_url,excerpt,author,image_credit,search_title,search_source)
+                   VALUES (:id,:title,:url,:source_id,:source_name,:language,:published_at,:image_url,:excerpt,:author,:image_credit,
                            :search_title,:search_source)""",
                  {**article.model_dump(exclude={"thumbnail_license"}), "search_title": article.title.casefold(),
                   "search_source": article.source_name.casefold()}) for article in articles
@@ -185,10 +194,10 @@ class Database:
                 if not result.rowcount and article.image_url:
                     updates.append(("UPDATE articles SET image_url=? WHERE url=? AND image_url IS NOT ?",
                                     (article.image_url, article.url, article.image_url)))
-                if not result.rowcount and article.source_id == "gameblast":
-                    # A later removed/mismatched attribution must revoke the public thumbnail.
-                    updates.append(("UPDATE articles SET author=? WHERE url=? AND author IS NOT ?",
-                                    (article.author, article.url, article.author)))
+                if not result.rowcount and (article.image_url or article.source_id == "gameblast"):
+                    # Replace stale attribution when metadata changes; GameBlast missing credit revokes publication.
+                    updates.append(("UPDATE articles SET author=?, image_credit=? WHERE url=? AND (author IS NOT ? OR image_credit IS NOT ?)",
+                                    (article.author, article.image_credit, article.url, article.author, article.image_credit)))
                 if not result.rowcount and article.excerpt:
                     updates.append(("UPDATE articles SET excerpt=? WHERE url=? AND excerpt IS NOT ?",
                                     (article.excerpt, article.url, article.excerpt)))

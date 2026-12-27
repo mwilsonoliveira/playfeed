@@ -11,6 +11,6 @@
 | 007 | [Cloud deployment with Turso](007-turso-cloud-deployment.md) | Implemented locally; cloud validation pending |
 | 008 | [Reviewed production thumbnails](008-public-thumbnails.md) | Implemented; deployed and verified |
 | 009 | [Legal pages and transparency](009-legal-pages.md) | Implemented locally; publication pending |
-| 010 | [Configurable thumbnail publication policy](010-thumbnail-policy.md) | Proposal; production opt-in pending |
+| 010 | [Configurable thumbnail publication policy](010-thumbnail-policy.md) | Implemented locally; owner approved publication policy |
 
 **Workflow:** discovery → spec & acceptance criteria → design/ADR when needed → tests → implementation → verification. Every requirement has an ID; tests refer to IDs. Specs take precedence over incidental implementation details; update them in the same PR if the agreed behavior changes.

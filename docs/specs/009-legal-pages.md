@@ -11,3 +11,7 @@
 - ANPD, rights of data subjects: https://www.gov.br/anpd/pt-br/assuntos/titular-de-dados/direito-dos-titulares
 - Copyright (Lei 9.610/1998, especially arts. 29, 46 and 79): https://www.planalto.gov.br/ccivil_03/leis/l9610.htm. News aggregation does not imply a blanket license to reproduce images.
 - Provider policies: https://vercel.com/legal/privacy-notice, https://render.com/privacy, https://turso.tech/privacy-policy. GitHub Actions runs scheduled ingestion; it does not receive visitor searches or access requests from the app.
+
+## Owner confirmation
+
+On 2026-12-26 the owner confirmed the public contact `social.mwilson@gmail.com` for privacy and removal requests and identification as Playfeed (independent project, no incorporated entity). The legal controller identity and documents should be reviewed if the project later changes operator or incorporates.

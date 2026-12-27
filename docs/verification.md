@@ -131,6 +131,6 @@ Production setup (secrets, workflow first run, Render and Vercel smoke checks) i
 ## Legal pages and optional thumbnail publication policy (specs 009–010)
 
 - Ruff/ESLint, TypeScript, production Next.js build: passed. Both legal routes are statically generated.
-- Pytest: 52 passed; Vitest: 8 passed. The additional isolated test verifies reviewed/optional feed policy, global switch, licensed credit requirement, blocked and disabled sources, invalid image host, and honest missing license.
+- Pytest: 53 passed; Vitest: 8 passed. Isolated tests verify reviewed/publisher-feed policy, global switch, licensed credit requirement, blocked and disabled sources, invalid image host, missing license, public author/media credit extraction and v5 backfill.
 - Added browser test for legal footer navigation, direct routes, headings, cross-links, privacy contact and 390px layout; local Chromium wrapper was unavailable (missing binary), so hosted CI must validate it.
-- Legal operator/contact and policy release decision are pending owner confirmation. Production remains reviewed-only; no new production permissions, secrets or third-party services were provisioned.
+- Owner confirmed the operator/contact and the publisher-feed publication policy on 2026-12-26. Production deploy and live smoke remain pending merge approval; no new secrets or third-party services were provisioned.

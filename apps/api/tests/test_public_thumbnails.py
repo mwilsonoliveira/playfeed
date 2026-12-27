@@ -115,3 +115,24 @@ def test_publisher_feed_policy_is_explicit_and_preserves_independent_gates(tmp_p
             assert client.get(f"/v1/images/{forbidden.id}/card").status_code == 404
             assert client.get(f"/v1/images/{missing.id}/card").status_code == 404
             assert bool(client.app.state.images.resolve(ordinary.id)) == (ordinary.id in expected)
+
+
+def test_feed_author_and_scoped_media_credit_backfill(db, source, rss):
+    approved = source.model_copy(update={"allow_thumbnails": True, "image_hosts": ["news.example.com"]})
+    raw = feed_with_credit(rss, "Pessoa Exemplo").replace(b"<author>", b'<media:content xmlns:media="http://search.yahoo.com/mrss/" medium="image" url="https://news.example.com/cover.png"><media:credit>Estudio Exemplo</media:credit></media:content><author>')
+    article = parse_feed(raw, approved)[0]
+    assert article.author == "Pessoa Exemplo"
+    assert article.image_credit == "Estudio Exemplo"
+    db.save_success(source.id, [article], '"old"')
+    with db.connection() as conn:
+        conn.execute("ALTER TABLE articles DROP COLUMN image_credit")
+        conn.execute("UPDATE schema_version SET version=4")
+    db.initialize()
+    assert db.conditional_headers(source.id) == {}
+    db.save_success(source.id, [article], '"new"')
+    assert db.get_article(article.id).image_credit == "Estudio Exemplo"
+    db.initialize()
+    assert db.conditional_headers(source.id) == {"If-None-Match": '"new"'}
+    db.save_success(source.id, [article.model_copy(update={"image_credit": None, "author": None})])
+    assert db.get_article(article.id).image_credit is None
+    assert db.get_article(article.id).author is None

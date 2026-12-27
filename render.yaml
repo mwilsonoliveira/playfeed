@@ -16,7 +16,7 @@ services:
       - key: PLAYFEED_THUMBNAILS_ENABLED
         value: 'true'
       - key: PLAYFEED_THUMBNAIL_POLICY
-        value: 'reviewed'
+        value: 'publisher-feed'
       - key: TURSO_DATABASE_URL
         sync: false
       - key: TURSO_AUTH_TOKEN
