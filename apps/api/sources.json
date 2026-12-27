@@ -2,8 +2,8 @@
   {
     "id": "ign-br", "name": "IGN Brasil", "language": "pt-BR", "priority": 1,
     "homepage": "https://br.ign.com/", "feed_url": "https://br.ign.com/feed.xml",
-    "article_hosts": ["br.ign.com"], "enabled": true, "allow_thumbnails": false,
-    "image_hosts": []
+    "article_hosts": ["br.ign.com"], "enabled": true, "allow_thumbnails": true,
+    "image_hosts": ["sm.ign.com", "assets1.ignimgs.com"]
   },
   {
     "id": "adrenaline", "name": "Adrenaline", "language": "pt-BR", "priority": 2,

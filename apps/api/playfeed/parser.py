@@ -135,28 +135,47 @@ def child_text(node, names: tuple[str, ...]) -> str:
 
 
 
+def clean_credit(value: str) -> str | None:
+    name = clean_title(value)
+    # Blogger RSS commonly represents authors as noreply@blogger.com (Name).
+    match = re.fullmatch(r"[^\s()]+@[^\s()]+\s*\(([^()]+)\)", name)
+    if match:
+        name = match.group(1).strip()
+    if not name or "@" in name or name.lower() in {"unknown", "anonymous", "noreply", "admin"}:
+        return None
+    return name[:120]
+
+
 def publisher_credit(node, source: Source) -> str | None:
-    """Collect credit only for reviewed sources; never expose email addresses."""
-    if not source.public_thumbnail_license:
+    """Preserve public contributor names; never expose email addresses."""
+    if not source.allow_thumbnails:
         return None
     for child in node:
         if local_name(child.tag) not in ("creator", "author"):
             continue
-        name = child_text(child, ("name",)) if len(child) else (child.text or "")
-        name = clean_title(name)
-        # Blogger RSS commonly represents authors as noreply@blogger.com (Name).
-        match = re.fullmatch(r"[^\s()]+@[^\s()]+\s*\(([^()]+)\)", name)
-        if match:
-            name = match.group(1).strip()
-        if not name or "@" in name or name.lower() in {"unknown", "anonymous", "noreply", "admin"}:
+        name = clean_credit(child_text(child, ("name",)) if len(child) else (child.text or ""))
+        if not name:
             continue
-        name = name[:120]
-        # A separate media credit can indicate rights owned by another party.
+        # A distinct media credit disqualifies an image from the reviewed blanket license.
         credits = [clean_title(c.text or "") for c in node.iter() if c.tag == MEDIA + "credit"]
-        if any(credit and credit.casefold() not in {name.casefold(), source.name.casefold()} for credit in credits):
+        if source.public_thumbnail_license and any(
+            credit and credit.casefold() not in {name.casefold(), source.name.casefold()} for credit in credits
+        ):
             return None
         return name
     return None
+
+
+def media_credit(node, source: Source, image_url: str) -> str | None:
+    """Only use explicit credits scoped to the selected media or the entry itself."""
+    credit_nodes = [c for c in node if c.tag == MEDIA + "credit"]
+    for media in node.iter():
+        if media.tag in (MEDIA + "content", MEDIA + "thumbnail") and canonical_url(
+            media.get("url", ""), source.image_hosts, source.homepage
+        ) == image_url:
+            credit_nodes.extend(c for c in media if c.tag == MEDIA + "credit")
+    credits = [name for c in credit_nodes if (name := clean_credit(c.text or ""))]
+    return " · ".join(dict.fromkeys(credits))[:240] or None
 
 
 def article_link(node) -> str:
@@ -287,5 +306,6 @@ def parse_feed(raw: bytes, source: Source) -> list[Article]:
             image_url=image_url,
             excerpt=article_excerpt(node),
             author=publisher_credit(node, source) if image_url else None,
+            image_credit=media_credit(node, source, image_url) if image_url else None,
         ))
     return articles

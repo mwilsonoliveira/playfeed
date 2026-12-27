@@ -22,8 +22,12 @@ export function ArticleArt({ article, variant = "card", eager = false }: {
 }
 
 export function ThumbnailCredit({ article }: { article: Article }) {
-  if (!article.image_url || !article.author || !article.thumbnail_license) return null;
-  return <span className="thumbnail-credit">Matéria: {article.author} · {article.source_name} · CC BY-SA</span>;
+  if (!article.image_url) return null;
+  // Local fixtures and unlicensed publisher-feed images identify their source without implying a license.
+  if (article.thumbnail_license && article.author) {
+    return <span className="thumbnail-credit">Matéria: {article.author} · {article.source_name} · CC BY-SA{article.image_credit ? ` · Imagem: ${article.image_credit}` : ""}</span>;
+  }
+  return <span className="thumbnail-credit">Miniatura da fonte: {article.source_name}{article.image_credit ? ` · Imagem: ${article.image_credit}` : ""}{article.author ? ` · Matéria: ${article.author}` : ""}</span>;
 }
 
 export function ArticleCard({ article }: { article: Article }) {

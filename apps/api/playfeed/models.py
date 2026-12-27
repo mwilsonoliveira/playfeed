@@ -12,6 +12,7 @@ class Article(BaseModel):
     image_url: str | None = None
     excerpt: str | None = None
     author: str | None = None
+    image_credit: str | None = None
     thumbnail_license: str | None = None
 
 

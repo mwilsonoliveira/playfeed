@@ -9,6 +9,7 @@ export interface Article {
   image_url: string | null;
   excerpt?: string | null;
   author?: string | null;
+  image_credit?: string | null;
   thumbnail_license?: string | null;
 }
 

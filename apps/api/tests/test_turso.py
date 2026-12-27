@@ -214,6 +214,7 @@ def test_cloud_reader_can_serve_v3_during_attribution_migration(remote, source, 
     article = parse_feed(rss, source)[0]
     writer.save_success(source.id, [article])
     with writer.connection() as conn:
+        conn.execute("ALTER TABLE articles DROP COLUMN image_credit")
         conn.execute("ALTER TABLE articles DROP COLUMN author")
         conn.execute("UPDATE schema_version SET version=3")
     reader = Database(Path("unused"), URL, TOKEN, read_only=True, client=client)
@@ -222,4 +223,4 @@ def test_cloud_reader_can_serve_v3_during_attribution_migration(remote, source, 
     writer.initialize()
     assert writer.get_article(article.id).title == article.title
     with writer.connection() as conn:
-        assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == 4
+        assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == 5

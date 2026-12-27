@@ -1,5 +1,7 @@
 # 008 — Reviewed production thumbnails
 
+> Historical policy; spec 010 records the operator-approved broader policy. GameBlast’s reviewed license and credit requirements remain in force.
+
 ## Scope / acceptance
 - **IMG-01** Enable the global thumbnail switch in the Render Blueprint, but in public Turso read-only mode independently allow only sources with documented publisher permission and an attributable article. Initial candidate: GameBlast's public terms authorize member-owned content under CC BY-SA 3.0; credit the contributor and publisher, link the source article and license, identify resized versions and respect any third-party rights or express exclusions. Do not treat the mere availability of public RSS as permission. The source policy is versioned and fails closed for every other publisher; development opt-ins remain unchanged.
 - **IMG-02** Parse contributor names from RSS `dc:creator`, RSS `author`, or Atom `author/name`; strip markup, email-only or placeholder Blogger attribution, limit length; never fabricate credit. Persist nullable author with an additive v4 migration, once invalidate GameBlast validators to backfill current entries. Read-only API can serve v3 during rollout without thumbnails until the migration and contributor metadata are present. Preserve all existing titles and storage.

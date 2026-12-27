@@ -57,8 +57,11 @@ class Settings:
     turso_token: str | None = field(default=None, repr=False)
     turso_read_only: bool = False
     thumbnails_enabled: bool = True
+    thumbnail_policy: Literal["reviewed", "publisher-feed"] = "reviewed"
 
     def __post_init__(self):
+        if self.thumbnail_policy not in ("reviewed", "publisher-feed"):
+            raise ValueError("PLAYFEED_THUMBNAIL_POLICY must be reviewed or publisher-feed")
         if bool(self.turso_url) != bool(self.turso_token):
             raise ValueError("TURSO_DATABASE_URL and TURSO_AUTH_TOKEN must be configured together")
         if self.turso_read_only and (not self.turso_url or self.scheduler_enabled):
@@ -76,6 +79,7 @@ class Settings:
             turso_token=os.getenv("TURSO_AUTH_TOKEN") or None,
             turso_read_only=os.getenv("PLAYFEED_TURSO_READ_ONLY", "false").lower() == "true",
             thumbnails_enabled=os.getenv("PLAYFEED_THUMBNAILS_ENABLED", "true").lower() == "true",
+            thumbnail_policy=os.getenv("PLAYFEED_THUMBNAIL_POLICY", "reviewed"),
         )
 
 
