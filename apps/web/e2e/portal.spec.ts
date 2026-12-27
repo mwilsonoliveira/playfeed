@@ -256,3 +256,39 @@ test("SB-02: header arrow remains reachable with zero matching offers", async ({
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/jogos-gratis$/);
 });
+
+test("LEGAL-01/02/04: legal links, direct routes and responsive navigation", async ({ page, request }) => {
+  for (const route of ["/", "/jogos-gratis"]) {
+    await page.goto(route);
+    const footer = page.getByRole("contentinfo");
+    await expect(footer.getByRole("link", { name: "Política de Privacidade", exact: true })).toHaveAttribute("href", "/politica-de-privacidade");
+    await expect(footer.getByRole("link", { name: "Termos de Uso", exact: true })).toHaveAttribute("href", "/termos");
+  }
+  await page.getByRole("contentinfo").getByRole("link", { name: "Política de Privacidade", exact: true }).click();
+  await expect(page).toHaveURL(/\/politica-de-privacidade$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Política de Privacidade" })).toBeVisible();
+  await expect(page).toHaveTitle("Política de Privacidade — Playfeed");
+  await expect(page.getByRole("heading", { name: "7. Direitos dos titulares" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "privacidade@example.test" }).first()).toHaveAttribute("href", "mailto:privacidade@example.test");
+  await expect(page.getByText(/Operador de Teste/)).toBeVisible();
+  await page.getByRole("link", { name: "Leia também os Termos de Uso" }).click();
+  await expect(page).toHaveURL(/\/termos$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Termos de Uso" })).toBeVisible();
+  await expect(page).toHaveTitle("Termos de Uso — Playfeed");
+  await expect(page.getByRole("heading", { name: "3. Correções, créditos e remoção de conteúdo" })).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 844 });
+  for (const [route, heading] of [["/termos", "Termos de Uso"], ["/politica-de-privacidade", "Política de Privacidade"]]) {
+    const apiCalls: string[] = [];
+    const listener = (req: import("@playwright/test").Request) => { if (new URL(req.url()).pathname.startsWith("/api/")) apiCalls.push(req.url()); };
+    page.on("request", listener);
+    await page.goto(route);
+    await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByRole("navigation", { name: "Informações legais" })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    expect(apiCalls).toEqual([]);
+    page.off("request", listener);
+    expect((await request.get(route)).ok()).toBeTruthy();
+  }
+  await page.getByRole("link", { name: "Voltar às notícias" }).click();
+  await expect(page).toHaveURL(/\/$/);
+});

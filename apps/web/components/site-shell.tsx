@@ -3,7 +3,7 @@ import { Search, X } from "lucide-react";
 import type { ReactNode } from "react";
 import { Brand } from "./brand";
 
-export function SiteHeader({ active, children }: { active: "news" | "games"; children?: ReactNode }) {
+export function SiteHeader({ active, children }: { active?: "news" | "games"; children?: ReactNode }) {
   return <header className="site-header">
     <div className="header-inner">
       <Brand/>
@@ -27,6 +27,16 @@ export function SearchField({ label, value, onChange }: { label: string; value: 
 
 export function SiteFooter({ children, topHref }: { children: ReactNode; topHref: string }) {
   return <footer className="site-footer">
-    <div className="footer-inner"><Brand footer/><p>{children}</p><a href={topHref}>Voltar ao topo ↑</a></div>
+    <div className="footer-inner">
+      <Brand footer/>
+      <div className="footer-copy">
+        <p>{children}</p>
+        <nav className="footer-legal" aria-label="Informações legais">
+          <Link href="/politica-de-privacidade">Política de Privacidade</Link>
+          <Link href="/termos">Termos de Uso</Link>
+        </nav>
+      </div>
+      <a className="footer-top" href={topHref}>Voltar ao topo ↑</a>
+    </div>
   </footer>;
 }

@@ -80,3 +80,38 @@ def test_production_credit_aware_feed_and_image_gate(tmp_path, db, source, rss, 
 def test_only_reviewed_source_is_on_public_allowlist():
     sources = read_sources(Path(__file__).parents[1] / "sources.json")
     assert [s.id for s in sources if s.public_thumbnail_license] == ["gameblast"]
+
+
+def test_publisher_feed_policy_is_explicit_and_preserves_independent_gates(tmp_path, db, source, rss, monkeypatch):
+    reviewed_source = reviewed(source)
+    feed_source = source.model_copy(update={"allow_thumbnails": True, "image_hosts": ["news.example.com"]})
+    disabled = feed_source.model_copy(update={"id": "disabled", "enabled": False})
+    blocked = feed_source.model_copy(update={"id": "blocked", "allow_thumbnails": False})
+    raw = feed_with_credit(rss, "Pessoa Exemplo")
+    known = parse_feed(raw, reviewed_source)[0]
+    ordinary = known.model_copy(update={"id": "b"*64, "url": "https://news.example.com/new", "title": "Ordinary", "source_id": feed_source.id, "source_name": feed_source.name, "author": None})
+    missing = known.model_copy(update={"id": "c"*64, "url": "https://news.example.com/nocredit", "title": "Missing", "author": None})
+    invalid = ordinary.model_copy(update={"id": "d"*64, "url": "https://news.example.com/unsafe", "title": "Invalid host", "image_url": "https://evil.example.com/cover.png"})
+    off = ordinary.model_copy(update={"id": "e"*64, "url": "https://news.example.com/off", "title": "Disabled source", "source_id": disabled.id})
+    forbidden = ordinary.model_copy(update={"id": "f"*64, "url": "https://news.example.com/forbidden", "title": "Blocked source", "source_id": blocked.id})
+    config = tmp_path / "policy.json"
+    config.write_text(json.dumps([s.model_dump() for s in [reviewed_source, feed_source, disabled, blocked]]))
+    monkeypatch.setattr(Database, "from_settings", classmethod(lambda cls, settings: db))
+    db.save_success(reviewed_source.id, [known, missing])
+    db.save_success(feed_source.id, [ordinary, invalid])
+    db.save_success(disabled.id, [off])
+    db.save_success(blocked.id, [forbidden])
+    settings = dict(db_path=tmp_path / "ignored.sqlite", sources_path=config,
+                    scheduler_enabled=False, turso_url="libsql://fixture.turso.io", turso_token="fixture", turso_read_only=True)
+    for policy, enabled, expected in [("reviewed", True, {known.id}), ("publisher-feed", True, {known.id, ordinary.id}), ("publisher-feed", False, set())]:
+        with TestClient(create_app(Settings(**settings, thumbnails_enabled=enabled, thumbnail_policy=policy))) as client:
+            assert all(not item["image_url"] for item in client.get("/v1/feed").json()["items"])
+            items = client.get("/v1/feed?credited_thumbnails=true").json()["items"]
+            assert {a["id"] for a in items if a["image_url"]} == expected
+            ordinary_item = next(a for a in items if a["id"] == ordinary.id)
+            assert ordinary_item["thumbnail_license"] is None
+            assert client.get(f"/v1/images/{invalid.id}/card").status_code == 404
+            assert client.get(f"/v1/images/{off.id}/card").status_code == 404
+            assert client.get(f"/v1/images/{forbidden.id}/card").status_code == 404
+            assert client.get(f"/v1/images/{missing.id}/card").status_code == 404
+            assert bool(client.app.state.images.resolve(ordinary.id)) == (ordinary.id in expected)

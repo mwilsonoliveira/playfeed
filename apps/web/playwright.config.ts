@@ -20,6 +20,6 @@ export default defineConfig({
       env: { PLAYFEED_DB_PATH: path.join(apiDir, ".e2e-data/test.sqlite"), PLAYFEED_SOURCES_PATH: path.join(apiDir, ".e2e-data/sources.json"), PLAYFEED_SCHEDULER_ENABLED: "false" } },
     { command: "pnpm exec next dev --port 3100 --hostname 127.0.0.1",
       cwd: webDir, url: "http://127.0.0.1:3100", reuseExistingServer: false,
-      timeout: 120_000, env: { API_URL: "http://127.0.0.1:8100" } },
+      timeout: 120_000, env: { API_URL: "http://127.0.0.1:8100", PLAYFEED_OPERATOR_NAME: "Operador de Teste", PLAYFEED_CONTACT_EMAIL: "privacidade@example.test" } },
   ],
 });

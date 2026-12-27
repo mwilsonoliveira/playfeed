@@ -127,3 +127,10 @@ Production setup (secrets, workflow first run, Render and Vercel smoke checks) i
 - Pytest: 51 passed; Vitest: 8 passed. Existing FastAPI test-client deprecation warning.
 - IMG-01/02/03: isolated fixtures verify source allowlist, author parsing and third-party credit exclusion, migration and backfill, v3/v4 read-only startup, old-client fallback, and permission enforcement by both the feed and image endpoint.
 - Existing progressive thumbnail/cache pipeline remains in place. Browser rendering and the actual production feed/image response require post-deployment verification. Only GameBlast has reviewed publisher terms; third-party image rights are not granted by those terms.
+
+## Legal pages and optional thumbnail publication policy (specs 009–010)
+
+- Ruff/ESLint, TypeScript, production Next.js build: passed. Both legal routes are statically generated.
+- Pytest: 52 passed; Vitest: 8 passed. The additional isolated test verifies reviewed/optional feed policy, global switch, licensed credit requirement, blocked and disabled sources, invalid image host, and honest missing license.
+- Added browser test for legal footer navigation, direct routes, headings, cross-links, privacy contact and 390px layout; local Chromium wrapper was unavailable (missing binary), so hosted CI must validate it.
+- Legal operator/contact and policy release decision are pending owner confirmation. Production remains reviewed-only; no new production permissions, secrets or third-party services were provisioned.

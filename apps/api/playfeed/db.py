@@ -9,6 +9,7 @@ import httpx
 
 from .config import Settings, Source
 from .models import Article, Feed, SourceStatus
+from .parser import canonical_url
 from .turso import TursoConnection, cloud_url
 
 SCHEMA = """
@@ -229,7 +230,7 @@ class Database:
     def feed(self, sources: list[Source], q: str, source: str | None, offset: int, limit: int) -> Feed:
         if not self.turso_url or not self.read_only or q.strip() or offset:
             return self._query_feed(sources, q, source, offset, limit)
-        key = (source, limit, tuple((s.id, s.enabled, s.priority, s.allow_thumbnails, s.require_thumbnail_credit, s.public_thumbnail_license) for s in sources))
+        key = (source, limit, tuple((s.id, s.enabled, s.priority, s.allow_thumbnails, s.require_thumbnail_credit, s.public_thumbnail_license, tuple(s.image_hosts), s.homepage) for s in sources))
         with self._lock:
             now = monotonic()
             cached = self._feed_cache.get(key)
@@ -303,8 +304,10 @@ class Database:
             if not source_config or (source_config.require_thumbnail_credit and
                                      (not article.author or not source_config.public_thumbnail_license)):
                 article.image_url = None
-            if article.image_url and source_config and article.author:
-                article.thumbnail_license = source_config.public_thumbnail_license
+            if article.image_url and source_config:
+                article.image_url = canonical_url(article.image_url, source_config.image_hosts, source_config.homepage)
+                if article.image_url and article.author:
+                    article.thumbnail_license = source_config.public_thumbnail_license
         return Feed(items=articles, total=total, offset=offset, limit=limit, revision=revision,
                     last_checked_at=max((v for v in checks if v), default=None),
                     last_success_at=max(successes, default=None), sources=statuses)

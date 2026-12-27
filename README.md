@@ -233,3 +233,12 @@ Para disponibilizar em produção, configure persistência durável, coleta inde
 **Playfeed** · Descubra, acompanhe e jogue.
 
 </div>
+
+### Páginas institucionais
+
+- `/politica-de-privacidade` e `/termos` são páginas independentes, vinculadas ao rodapé comum.
+- Antes de publicar, configure `PLAYFEED_OPERATOR_NAME` e `PLAYFEED_CONTACT_EMAIL` no ambiente de build da aplicação web com o responsável e o endereço público confirmados. Revise o texto com o responsável do portal; atualize a política antes de introduzir anúncios, analytics ou novos tratamentos.
+
+### Política de miniaturas
+
+O modo padrão `PLAYFEED_THUMBNAIL_POLICY=reviewed` preserva a revisão de direitos (spec 008). O modo alternativo `publisher-feed` é uma opção técnica proposta na spec 010 e deve permanecer desabilitado em produção até aprovação explícita da mudança de política e revisão dos direitos aplicáveis. Ambos respeitam o opt-in por fonte, a lista de hosts HTTPS e a chave global; nenhum modo concede licença de direitos autorais.

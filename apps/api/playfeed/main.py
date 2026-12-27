@@ -37,8 +37,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     sources = read_sources(settings.sources_path)
     if settings.turso_read_only:
         sources = [source.model_copy(update={
-            "allow_thumbnails": settings.thumbnails_enabled and source.allow_thumbnails and bool(source.public_thumbnail_license),
-            "require_thumbnail_credit": True,
+            "allow_thumbnails": settings.thumbnails_enabled and source.allow_thumbnails and (
+                settings.thumbnail_policy == "publisher-feed" or bool(source.public_thumbnail_license)
+            ),
+            "require_thumbnail_credit": bool(source.public_thumbnail_license),
         }) for source in sources]
     elif not settings.thumbnails_enabled:
         sources = [source.model_copy(update={"allow_thumbnails": False}) for source in sources]
