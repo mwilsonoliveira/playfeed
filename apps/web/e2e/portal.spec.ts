@@ -108,21 +108,31 @@ test("ED-01/02/03: compact source dropdown, editorial rows, mosaic and sidebar",
   expect(new Set(links).size).toBe(links.length);
 });
 
-test("FG-03/SB-01: compact preview offers, filter, failure fallback and mobile", async ({ page }) => {
+test("FG-03/PREVIEW-01/02/03: simplified navigation, six offers, failure fallback and mobile", async ({ page }) => {
   await page.goto("/");
-  const games = page.getByTestId("free-game");
-  await expect(games).toHaveCount(3);
+  const nav = page.getByRole("navigation", {name: "Navegação principal"});
+  await expect(nav.getByRole("link")).toHaveText(["Últimas notícias", "Jogos grátis"]);
+  await expect(page.getByRole("combobox", {name: "Filtrar por fonte"})).toBeVisible();
+  await expect(page.getByRole("heading", {name: "Fontes do Playfeed"})).toBeVisible();
+  const panel = page.getByRole("region", {name: "Jogos grátis"});
+  const games = panel.getByTestId("free-game");
+  await expect(games).toHaveCount(6);
+  await expect(games.locator(".offer-copy strong")).toHaveText(Array.from({length:6}, (_, i) => `JOGO SINTÉTICO ${i+1}`));
   await expect(games.first()).toHaveAttribute("target", "_blank");
   await expect(games.first()).toHaveAttribute("href", /https:\/\/www.gamerpower.com\/test-/);
   await expect(page.getByRole("button", {name: /Ver todas as|Mostrar menos/})).toHaveCount(0);
-  await expect(page.getByRole("link", {name: "Ver todos os jogos grátis"})).toHaveAttribute("href", "/jogos-gratis");
-  await page.getByRole("combobox", {name: "Filtrar jogos por loja"}).click();
-  await page.getByRole("option", {name: "Steam", exact: true}).click();
-  await expect(games).toHaveCount(3);
+  await expect(panel.getByRole("combobox")).toHaveCount(0);
+  await expect(panel.locator(".sidebar-heading a, .sidebar-heading button")).toHaveCount(0);
+  const more = panel.getByRole("link", {name: "Ver mais jogos grátis"});
+  await expect(more).toHaveText("Ver mais");
+  await expect(more).toHaveAttribute("href", "/jogos-gratis");
+  expect((await more.boundingBox())!.y).toBeGreaterThan((await games.last().boundingBox())!.y);
+  // Wait for hydration before exercising the independent refresh.
+  await expect(page.getByTestId("highlight-current").locator(".progressive-image")).toHaveClass(/image-ready/);
   await page.route("**/api/giveaways", (route) => route.fulfill({status:503, body:"{}"}));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.getByText(/Exibindo ofertas da última coleta/)).toBeVisible();
-  await expect(games).toHaveCount(3);
+  await expect(games).toHaveCount(6);
   await page.setViewportSize({width: 390, height: 844});
   const side = await page.locator(".feed-sidebar").boundingBox();
   const main = await page.locator(".feed-primary").boundingBox();
@@ -130,11 +140,12 @@ test("FG-03/SB-01: compact preview offers, filter, failure fallback and mobile",
   expect(side!.y).toBeGreaterThan(main!.y);
   expect(mosaic!.y).toBeGreaterThan(side!.y);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await expect(nav.getByRole("link")).toHaveText(["Últimas notícias", "Jogos grátis"]);
 });
 
 
-test("NAV-02/SB-03: compact sticky sidebar without nested scroll and responsive flow", async ({ page }) => {
-  await page.setViewportSize({width: 1440, height: 780});
+test("NAV-02/PREVIEW-04: sticky sidebar fits the viewport without nested scroll and responsive flow", async ({ page }) => {
+  await page.setViewportSize({width: 1440, height: 960});
   await page.emulateMedia({reducedMotion: "reduce"});
   await page.goto("/");
   const sidebar = page.locator(".feed-sidebar");
@@ -148,10 +159,17 @@ test("NAV-02/SB-03: compact sticky sidebar without nested scroll and responsive 
   await expect.poll(async () => Math.round((await sidebar.boundingBox())!.y)).toBe(90);
   await expect(sidebar).toHaveCSS("overflow-y", "visible");
   expect(await sidebar.evaluate((el) => el.scrollHeight <= el.clientHeight + 1)).toBeTruthy();
-  expect((await sidebar.boundingBox())!.y + (await sidebar.boundingBox())!.height).toBeLessThan(780);
-  const link = sidebar.getByRole("link", {name: "Ver todos os jogos grátis"});
-  expect((await link.boundingBox())!.y).toBeLessThan((await panel.getByRole("combobox").boundingBox())!.y);
+  expect((await sidebar.boundingBox())!.y + (await sidebar.boundingBox())!.height).toBeLessThan(960);
+  const link = sidebar.getByRole("link", {name: "Ver mais jogos grátis"});
+  expect((await link.boundingBox())!.y).toBeGreaterThan((await panel.getByTestId("free-game").last().boundingBox())!.y);
   await expect(panel.getByText("Explorar jogos grátis")).toHaveCount(0);
+  // The wider desktop still loses sticky positioning when the complete card cannot fit.
+  const height = (await sidebar.boundingBox())!.height;
+  const shortHeight = Math.max(720, Math.floor(height + 90));
+  await page.setViewportSize({width: 1440, height: shortHeight});
+  await expect(sidebar).toHaveCSS("position", "static");
+  await link.scrollIntoViewIfNeeded();
+  await expect(link).toBeInViewport();
   await page.setViewportSize({width: 1280, height: 650});
   await expect(sidebar).toHaveCSS("position", "static");
   await expect(sidebar).toHaveCSS("overflow-y", "visible");
@@ -159,6 +177,8 @@ test("NAV-02/SB-03: compact sticky sidebar without nested scroll and responsive 
   await expect(sidebar).toHaveCSS("position", "static");
   await expect(sidebar).toHaveCSS("overflow-y", "visible");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await link.scrollIntoViewIfNeeded();
+  await expect(link).toBeInViewport();
   const image = await page.locator(".editorial-image").first().boundingBox();
   const copy = await page.locator(".editorial-copy").first().boundingBox();
   expect(image!.x).toBeLessThan(copy!.x);
@@ -171,6 +191,7 @@ test("NAV-05/06: navigate to dedicated games page from header and panel; filter,
   await expect(page).toHaveURL(/\/jogos-gratis$/);
   await expect(page.getByRole("heading", {name: "Jogos grátis", exact:true})).toBeVisible();
   await expect(nav.getByRole("link", {name: "Jogos grátis", exact:true})).toHaveAttribute("aria-current", "page");
+  await expect(nav.getByRole("link")).toHaveText(["Últimas notícias", "Jogos grátis"]);
   const offers = page.getByTestId("free-game");
   await expect(offers).toHaveCount(8);
   await expect(offers.first()).toHaveAttribute("target", "_blank");
@@ -201,7 +222,7 @@ test("NAV-05/06: navigate to dedicated games page from header and panel; filter,
   await nav.getByRole("link", {name: "Últimas notícias"}).click();
   await expect(page).toHaveURL(/\/#noticias$/);
   await expect(page.getByTestId("highlight-current")).toBeVisible();
-  await page.getByRole("link", {name:"Ver todos os jogos grátis"}).click();
+  await page.getByRole("link", {name:"Ver mais jogos grátis"}).click();
   await expect(page).toHaveURL(/\/jogos-gratis$/);
   await expect(offers).toHaveCount(8);
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeLessThan(3);
@@ -238,21 +259,36 @@ test("NAV-03/04: source and search filters affect only news; global highlights r
 });
 
 
-test("SB-02: header arrow remains reachable with zero matching offers", async ({ page }) => {
+test("PREVIEW-02/03: fewer offers, empty state and keyboard access to Ver mais", async ({ page }) => {
   await page.goto("/");
   const panel = page.getByRole("region", {name: "Jogos grátis"});
+  await expect(page.getByTestId("highlight-current").locator(".progressive-image")).toHaveClass(/image-ready/);
+  const now = new Date().toISOString();
+  await page.route("**/api/giveaways", (route) => route.fulfill({json:{
+    items: [
+      {id: 101, title:"Oferta sintética disponível", platforms:["Steam"], url:"https://www.gamerpower.com/test-active", published_at:now, ends_at:null},
+      {id: 102, title:"Oferta sintética expirada", platforms:["GOG"], url:"https://www.gamerpower.com/test-expired", published_at:now, ends_at:new Date(Date.now()-60000).toISOString()},
+    ], last_success_at:now, last_error:null, stale:false,
+  }}));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(panel.getByTestId("free-game")).toHaveCount(1);
+  await expect(panel.getByText("Oferta sintética disponível")).toBeVisible();
+  await expect(panel.getByText("Oferta sintética expirada")).toHaveCount(0);
+  const more = panel.getByRole("link", {name:"Ver mais jogos grátis"});
+  await expect(more).toBeVisible();
+  await page.unroute("**/api/giveaways");
   await page.route("**/api/giveaways", (route) => route.fulfill({json:{
     items: [], last_success_at:new Date().toISOString(), last_error:null, stale:false,
   }}));
-  // Wait for client hydration and the refresh listener before dispatching the event.
-  await panel.getByRole("combobox").click();
-  await expect(page.getByRole("option", {name:"Steam", exact:true})).toBeVisible();
-  await page.keyboard.press("Escape");
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(panel.getByText(/Nenhuma oferta gratuita ativa/)).toBeVisible();
-  const arrow = panel.getByRole("link", {name:"Ver todos os jogos grátis"});
-  await expect(arrow).toBeVisible();
-  await arrow.focus();
+  await expect(panel.getByTestId("free-game")).toHaveCount(0);
+  await page.unroute("**/api/giveaways");
+  await page.route("**/api/giveaways", (route) => route.fulfill({status:503, body:"{}"}));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(panel.getByText("Ofertas temporariamente indisponíveis.")).toBeVisible();
+  await expect(more).toBeVisible();
+  await more.focus();
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(/\/jogos-gratis$/);
 });
@@ -282,6 +318,7 @@ test("LEGAL-01/02/04: legal links, direct routes and responsive navigation", asy
     const listener = (req: import("@playwright/test").Request) => { if (new URL(req.url()).pathname.startsWith("/api/")) apiCalls.push(req.url()); };
     page.on("request", listener);
     await page.goto(route);
+    await expect(page.getByRole("navigation", {name:"Navegação principal"}).getByRole("link")).toHaveText(["Últimas notícias", "Jogos grátis"]);
     await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
     await expect(page.getByRole("contentinfo").getByRole("navigation", { name: "Informações legais" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);

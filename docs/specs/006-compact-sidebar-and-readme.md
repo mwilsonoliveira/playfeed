@@ -10,3 +10,5 @@
 
 ## Out of scope
 New providers, advertising integration, game-cover acquisition, backend/API changes, new dependencies, merge/deploy. The existing PR toward main should be updated instead of opening a duplicate.
+
+Spec 011 supersedes the home preview size, store filtering, header link placement and sticky-fit behavior, and removes Fontes from the main navigation while preserving the publisher list.

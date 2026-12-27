@@ -29,9 +29,9 @@ O projeto utiliza um monorepo com frontend Next.js e API FastAPI. A coleta roda 
 
 | Notícias | Jogos grátis |
 | --- | --- |
-| Carrossel de destaques com rotação automática, independente dos filtros | Prévia compacta de até três ofertas na home |
+| Carrossel de destaques com rotação automática, independente dos filtros | Prévia de até seis ofertas na home, com link Ver mais |
 | Lista editorial e mosaico responsivo | Página dedicada em `/jogos-gratis` com todas as ofertas ativas |
-| Busca por manchete, filtro por portal e paginação | Busca por título e filtro por loja/plataforma |
+| Busca por manchete, filtro por portal e paginação | Busca por título e filtro por loja/plataforma na página dedicada |
 | Deduplicação de títulos, priorizando fontes brasileiras | Links de resgate, data de expiração e atribuição ao GamerPower |
 | Imagens progressivas WebP, placeholders e lazy loading | Cache persistente; ocultação de ofertas vencidas |
 | Atualizações em tempo real via SSE, com fallback periódico | Atualização independente das notícias |
