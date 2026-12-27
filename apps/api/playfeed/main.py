@@ -35,8 +35,14 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or Settings.from_env()
     db = Database.from_settings(settings)
     sources = read_sources(settings.sources_path)
-    if not settings.thumbnails_enabled:
+    if settings.turso_read_only:
+        sources = [source.model_copy(update={
+            "allow_thumbnails": settings.thumbnails_enabled and source.allow_thumbnails and bool(source.public_thumbnail_license),
+            "require_thumbnail_credit": True,
+        }) for source in sources]
+    elif not settings.thumbnails_enabled:
         sources = [source.model_copy(update={"allow_thumbnails": False}) for source in sources]
+    no_thumbnail_sources = [source.model_copy(update={"allow_thumbnails": False}) for source in sources]
     giveaways = GiveawayStore(db)
 
     @asynccontextmanager
@@ -73,8 +79,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         source: Annotated[str | None, Query(max_length=80)] = None,
         offset: Annotated[int, Query(ge=0, le=100000)] = 0,
         limit: Annotated[int, Query(ge=1, le=100)] = 24,
+        credited_thumbnails: bool = False,
     ) -> Feed:
-        return db.feed(sources, q, source, offset, limit)
+        configured_sources = sources if credited_thumbnails or not settings.turso_read_only else no_thumbnail_sources
+        return db.feed(configured_sources, q, source, offset, limit)
 
     @app.get("/v1/images/{article_id}/{variant}", response_class=Response)
     async def image(

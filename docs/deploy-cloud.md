@@ -24,7 +24,7 @@ Set environment variables:
 - `TURSO_AUTH_TOKEN`: different database-scoped **read-only** token.
 - `PLAYFEED_TURSO_READ_ONLY=true`
 - `PLAYFEED_SCHEDULER_ENABLED=false`
-- `PLAYFEED_THUMBNAILS_ENABLED=false` (review publisher permission before enabling).
+- `PLAYFEED_THUMBNAILS_ENABLED=true` (spec 008: only reviewed and credited sources, currently GameBlast).
 - `PORT=8000`
 
 The service intentionally fails to start if the schema was not initialized first. Never use the full-access writer token on the read API. Verify `/health`, `/v1/feed?limit=1`, `/v1/giveaways` and then SSE. The API can wake from idle slowly; existing loading/error states and periodic retries handle temporary failure. State is durable in Turso, but thumbnail cache on the free Render filesystem is not. Do not add a paid persistent disk or an artificial keep-alive.

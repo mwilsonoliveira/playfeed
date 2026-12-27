@@ -50,7 +50,8 @@
     "id": "gameblast", "name": "GameBlast", "language": "pt-BR", "priority": 9,
     "homepage": "https://www.gameblast.com.br/", "feed_url": "https://www.gameblast.com.br/feeds/posts/default?alt=rss",
     "article_hosts": ["www.gameblast.com.br", "gameblast.com.br"], "enabled": true,
-    "allow_thumbnails": true, "image_hosts": ["blogger.googleusercontent.com", "www.gameblast.com.br"]
+    "allow_thumbnails": true, "image_hosts": ["blogger.googleusercontent.com", "www.gameblast.com.br"],
+    "public_thumbnail_license": "https://creativecommons.org/licenses/by-sa/3.0/"
   },
   {
     "id": "nd-games", "name": "ND Games", "language": "pt-BR", "priority": 10,

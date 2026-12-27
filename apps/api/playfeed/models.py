@@ -11,6 +11,8 @@ class Article(BaseModel):
     published_at: str
     image_url: str | None = None
     excerpt: str | None = None
+    author: str | None = None
+    thumbnail_license: str | None = None
 
 
 class SourceStatus(BaseModel):

@@ -8,6 +8,8 @@ export interface Article {
   published_at: string;
   image_url: string | null;
   excerpt?: string | null;
+  author?: string | null;
+  thumbnail_license?: string | null;
 }
 
 export interface Source {

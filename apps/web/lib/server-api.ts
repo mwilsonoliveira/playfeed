@@ -7,7 +7,7 @@ export function apiEndpoint(path: string) {
 
 export async function initialFeed(): Promise<Feed | null> {
   try {
-    const response = await fetch(apiEndpoint("/v1/feed?limit=24"), {
+    const response = await fetch(apiEndpoint("/v1/feed?limit=24&credited_thumbnails=true"), {
       cache: "no-store", signal: AbortSignal.timeout(6000),
     });
     if (!response.ok) return null;

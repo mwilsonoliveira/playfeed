@@ -120,3 +120,10 @@ Local checks:
 - Remote protocol tests use an isolated SQLite-backed HTTP fixture; no actual Turso credentials or production DB. They verify parameter encoding, transaction/rollback, batching, pagination/search, persistent revision, shared revision cache and feed invalidation, migration, read-only startup, and standalone collector independence.
 
 Production setup (secrets, workflow first run, Render and Vercel smoke checks) is pending authentication and provisioning. Do not claim live deployment until these complete.
+
+## Reviewed production thumbnails (spec 008)
+
+- Ruff/ESLint, TypeScript, production Next.js build: passed.
+- Pytest: 51 passed; Vitest: 8 passed. Existing FastAPI test-client deprecation warning.
+- IMG-01/02/03: isolated fixtures verify source allowlist, author parsing and third-party credit exclusion, migration and backfill, v3/v4 read-only startup, old-client fallback, and permission enforcement by both the feed and image endpoint.
+- Existing progressive thumbnail/cache pipeline remains in place. Browser rendering and the actual production feed/image response require post-deployment verification. Only GameBlast has reviewed publisher terms; third-party image rights are not granted by those terms.

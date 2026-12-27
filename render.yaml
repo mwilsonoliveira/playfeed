@@ -14,7 +14,7 @@ services:
       - key: PLAYFEED_TURSO_READ_ONLY
         value: 'true'
       - key: PLAYFEED_THUMBNAILS_ENABLED
-        value: 'false'
+        value: 'true'
       - key: TURSO_DATABASE_URL
         sync: false
       - key: TURSO_AUTH_TOKEN

@@ -207,3 +207,19 @@ def test_one_shot_runs_both_collectors_even_if_news_fails(db, tmp_path, monkeypa
     with pytest.raises(RuntimeError, match="fixture failed"):
         asyncio.run(module.collect(db, Settings(db_path=tmp_path / "local")))
     assert calls == ["news", "offers"]
+
+
+def test_cloud_reader_can_serve_v3_during_attribution_migration(remote, source, rss):
+    writer, _, client = remote
+    article = parse_feed(rss, source)[0]
+    writer.save_success(source.id, [article])
+    with writer.connection() as conn:
+        conn.execute("ALTER TABLE articles DROP COLUMN author")
+        conn.execute("UPDATE schema_version SET version=3")
+    reader = Database(Path("unused"), URL, TOKEN, read_only=True, client=client)
+    reader.initialize()
+    assert reader.feed([source], "", None, 0, 24).items[0].author is None
+    writer.initialize()
+    assert writer.get_article(article.id).title == article.title
+    with writer.connection() as conn:
+        assert conn.execute("SELECT version FROM schema_version").fetchone()[0] == 4
