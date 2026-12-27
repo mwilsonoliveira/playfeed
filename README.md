@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎮 Playfeed 2.0
+# 🎮 Playfeed 2.1.0
 
 **O universo dos games em um só feed.**
 
@@ -13,7 +13,7 @@ e oportunidades de jogos grátis — com links diretos às fontes.
 ![Turborepo](https://img.shields.io/badge/Monorepo-Turborepo-17191a?style=flat-square&logo=turborepo)
 ![Spec-driven](https://img.shields.io/badge/Desenvolvimento-Spec%20Driven-c4f568?style=flat-square&labelColor=17191a)
 
-[Funcionalidades](#funcionalidades) · [Arquitetura](#arquitetura) · [Começar](#come%C3%A7ando) · [Testes](#qualidade-e-testes) · [Specs](#spec-driven-development)
+[Funcionalidades](#funcionalidades) · [Arquitetura](#arquitetura) · [Começar](#come%C3%A7ando) · [Testes](#qualidade-e-testes) · [Specs](#spec-driven-development) · [Changelog](CHANGELOG.md)
 
 </div>
 
@@ -29,9 +29,9 @@ O projeto utiliza um monorepo com frontend Next.js e API FastAPI. A coleta roda 
 
 | Notícias | Jogos grátis |
 | --- | --- |
-| Carrossel de destaques com rotação automática, independente dos filtros | Prévia compacta de até três ofertas na home |
+| Carrossel de destaques com rotação automática, independente dos filtros | Prévia de até seis ofertas na home, com link Ver mais |
 | Lista editorial e mosaico responsivo | Página dedicada em `/jogos-gratis` com todas as ofertas ativas |
-| Busca por manchete, filtro por portal e paginação | Busca por título e filtro por loja/plataforma |
+| Busca por manchete, filtro por portal e paginação | Busca por título e filtro por loja/plataforma na página dedicada |
 | Deduplicação de títulos, priorizando fontes brasileiras | Links de resgate, data de expiração e atribuição ao GamerPower |
 | Imagens progressivas WebP, placeholders e lazy loading | Cache persistente; ocultação de ofertas vencidas |
 | Atualizações em tempo real via SSE, com fallback periódico | Atualização independente das notícias |

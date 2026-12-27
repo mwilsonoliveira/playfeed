@@ -34,6 +34,20 @@ export function NewsPortal({ initial, initialGiveaways, initialNow }: { initial:
   const activeRequest = useRef<AbortController | null>(null);
   const latestRevision = useRef(feed.revision);
   const firstRender = useRef(true);
+  const sidebarRef = useRef<HTMLElement>(null);
+  const [sidebarFits, setSidebarFits] = useState(false);
+
+  useEffect(() => {
+    const sidebar = sidebarRef.current;
+    if (!sidebar) return;
+    // Allow the sticky column only when its entire contents fit below the header,
+    // including a small bottom margin. Offer refreshes and wrapped titles can change its height.
+    const measure = () => setSidebarFits(sidebar.getBoundingClientRect().height + 90 + 16 <= window.innerHeight);
+    const observer = new ResizeObserver(measure);
+    observer.observe(sidebar);
+    window.addEventListener("resize", measure);
+    return () => { observer.disconnect(); window.removeEventListener("resize", measure); };
+  }, []);
 
   useEffect(() => { latestRevision.current = feed.revision; }, [feed.revision]);
   useEffect(() => {
@@ -174,7 +188,7 @@ export function NewsPortal({ initial, initialGiveaways, initialNow }: { initial:
             {!filtered && <Button variant="outline" onClick={() => { void load("replace"); void refreshHighlights(); }}>Verificar novamente</Button>}
           </section>}
         </div>
-        <aside className="feed-sidebar" aria-label="Jogos grátis e publicidade">
+        <aside ref={sidebarRef} className="feed-sidebar home-sidebar" data-sticky={sidebarFits} aria-label="Jogos grátis e publicidade">
           <AdSlot/>
           <FreeGames initial={initialGiveaways} initialNow={initialNow}/>
         </aside>

@@ -134,3 +134,16 @@ Production setup (secrets, workflow first run, Render and Vercel smoke checks) i
 - Pytest: 53 passed; Vitest: 8 passed. Isolated tests verify reviewed/publisher-feed policy, global switch, licensed credit requirement, blocked and disabled sources, invalid image host, missing license, public author/media credit extraction and v5 backfill.
 - Added browser test for legal footer navigation, direct routes, headings, cross-links, privacy contact and 390px layout; local Chromium wrapper was unavailable (missing binary), so hosted CI must validate it.
 - Owner confirmed the operator/contact and the publisher-feed publication policy on 2026-12-26. Production deploy and live smoke remain pending merge approval; no new secrets or third-party services were provisioned.
+
+## Simplified navigation and six-game preview (spec 011)
+
+- Local web ESLint, TypeScript, Vitest (8 passed), and production Next.js build: passed. The current local runtime lacks the Python test dependencies and a working Chromium executable; full quality gates run in GitHub Actions.
+- PREVIEW-01/02/03: browser coverage updated for the two-link primary navigation, preserved news source controls, six newest preview offers, absence of store selector/header action, retained offers on failure, fewer/expired/empty offers, unavailable state, and keyboard navigation via Ver mais. The dedicated directory keeps its filter/search and full list.
+- PREVIEW-04: browser coverage checks ad order, sticky placement when the full column fits, normal flow when it does not, no nested scrollbar or mobile overflow, and reachability of the link below the sixth result.
+- No backend, provider, schema or dependency changes.
+
+## Coordinated release versioning (spec 012)
+
+- Local Ruff, ESLint, TypeScript, Pytest (54 passed), Vitest (8 passed) and production build passed. The pre-existing FastAPI test-client deprecation warning remains.
+- REL-01/02: the new isolated release-version test verifies all workspace manifests, FastAPI OpenAPI metadata, version-derived User-Agent and release documentation. No schema or dependency changes.
+- REL-03: the final PR commit is subject to the full hosted CI, including Playwright, before creating the release tag and merging into main.

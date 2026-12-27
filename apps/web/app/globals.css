@@ -208,7 +208,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .feed-mosaic { grid-area: mosaic; min-width: 0; }
 .feed-sidebar { grid-area: sidebar; min-width: 0; display: flex; flex-direction: column; gap: 14px; align-self: start; }
 @media (min-width: 901px) and (min-height: 720px) {
-  .feed-sidebar { position: sticky; top: 90px; }
+  .feed-sidebar:not(.home-sidebar), .home-sidebar[data-sticky="true"] { position: sticky; top: 90px; }
 }
 .feed-primary .section-toolbar { margin-top: 0; gap: 12px; min-height: 40px; }
 .feed-primary .section-title { min-width: 0; }
@@ -245,7 +245,6 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .sidebar-heading { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
 .sidebar-heading h2 { font-size: 17px; line-height: 1.2; font-weight: 750; letter-spacing: -.4px; margin: 0; }
 .sidebar-heading-mark { display: grid; place-items: center; width: 29px; height: 29px; border-radius: 7px; background: #2c3820; color: var(--accent); flex-shrink: 0; }
-.store-select { width: 100%; height: 31px; margin-bottom: 3px; }
 .offer-list { list-style: none; margin: 0; padding: 0; }
 .offer-list li + li { border-top: 1px solid var(--border); }
 .offer-link { padding: 8px 0; display: flex; gap: 8px; align-items: center; min-width: 0; }
@@ -268,6 +267,8 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .offers-status { font-size: 12px; color: var(--muted); padding: 12px 0; line-height: 1.4; }
 .free-games .offer-attribution { padding-top: 7px; gap: 2px; }
 .free-games .offers-status { padding: 7px 0; font-size: 11px; }
+.offer-more { display: block; padding: 10px 0; color: var(--accent); font-size: 12px; font-weight: 700; text-align: center; border-top: 1px solid var(--border); }
+.offer-more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .offer-skeletons { display: grid; gap: 5px; padding: 5px 0 8px; }
 .ad-slot { width: 100%; min-height: 250px; border: 1px dashed #393d39; border-radius: 8px; background: #151718; display: flex; justify-content: center; align-items: flex-start; padding: 10px; }
 .ad-slot span { font-size: 10px; color: #828782; letter-spacing: 0.5px; text-transform: uppercase; }
@@ -307,8 +308,6 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 .section-title h1 { margin: 0; font-size: 25px; font-weight: 750; letter-spacing: -.8px; }
 .section-title .clear-filters { flex-shrink: 0; height: 31px; padding: 5px 8px; gap: 5px; font-size: 12px; white-space: nowrap; }
 .feed-primary .section-title, .games-toolbar .section-title { flex-wrap: wrap; gap: 5px 12px; }
-.offer-page-arrow { margin-left: auto; display: grid; place-items: center; width: 31px; height: 31px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 7px; color: var(--accent); transition: background .15s, border-color .15s; }
-.offer-page-arrow:hover { background: #303c29; border-color: var(--accent); }
 .games-main { min-height: calc(100dvh - 150px); }
 .games-layout { display: grid; grid-template-columns: minmax(0,1fr) 300px; grid-template-areas: "games sidebar"; gap: 28px; margin-top: 18px; }
 .games-content { grid-area: games; min-width: 0; }
@@ -340,7 +339,7 @@ a:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid 
 }
 @media (max-width: 620px) {
   .header-inner { row-gap: 7px; padding-bottom: 0; }
-  .header-inner .desktop-nav { justify-content: space-between; gap: 10px; }
+  .header-inner .desktop-nav { justify-content: flex-start; gap: 20px; }
   #noticias, #ofertas, #fontes, #jogos-gratis { scroll-margin-top: 110px; }
   .section-title h1, .games-toolbar > h1 { font-size: 21px; }
   .feed-primary .section-toolbar, .games-toolbar { flex-wrap: wrap; gap: 7px; }

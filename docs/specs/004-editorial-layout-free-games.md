@@ -19,3 +19,5 @@ Spec 005 supersedes image placement (left of text), sidebar order/sticky behavio
 Spec 006 supersedes the five-offer expandable preview: the panel shows at most three matching offers and links to the full directory using a header arrow.
 
 Spec 007 supports external scheduled one-shot refreshes of the same independent persistent giveaway snapshot using Turso; the local scheduler and API contract remain unchanged.
+
+Spec 011 supersedes the home preview size, store filtering, header link placement and sticky-fit behavior, and removes Fontes from the main navigation while preserving the publisher list.

@@ -10,7 +10,6 @@ export function SiteHeader({ active, children }: { active?: "news" | "games"; ch
       <nav className="desktop-nav" aria-label="Navegação principal">
         <Link className={active === "news" ? "nav-active" : undefined} aria-current={active === "news" ? "page" : undefined} href="/#noticias">Últimas notícias</Link>
         <Link className={active === "games" ? "nav-active" : undefined} aria-current={active === "games" ? "page" : undefined} href="/jogos-gratis">Jogos grátis</Link>
-        <Link href="/#fontes">Fontes</Link>
       </nav>
       {children}
     </div>
