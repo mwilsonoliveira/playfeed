@@ -21,6 +21,11 @@ export function ArticleArt({ article, variant = "card", eager = false }: {
   </div>;
 }
 
+export function ThumbnailCredit({ article }: { article: Article }) {
+  if (!article.image_url || !article.author || !article.thumbnail_license) return null;
+  return <span className="thumbnail-credit">Matéria: {article.author} · {article.source_name} · CC BY-SA</span>;
+}
+
 export function ArticleCard({ article }: { article: Article }) {
   return <a className="news-card" data-theme={theme[article.source_id] || "default"} data-testid="article-card"
     href={article.url} target="_blank" rel="noopener noreferrer">
@@ -33,6 +38,7 @@ export function ArticleCard({ article }: { article: Article }) {
       </div>
       <div className="card-bottom">
         <h3>{article.title}</h3>
+        <ThumbnailCredit article={article}/>
         <div className="card-meta"><span><Clock size={14}/>{formatDate(article.published_at)}</span><span className="card-arrow" aria-label="Abrir notícia em nova aba"><ArrowUpRight size={19}/></span></div>
       </div>
     </div>

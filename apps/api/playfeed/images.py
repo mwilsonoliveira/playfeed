@@ -60,6 +60,8 @@ class ImageCache:
         source = self.sources.get(article.source_id)
         if not source or not source.enabled or not source.allow_thumbnails:
             return None
+        if source.require_thumbnail_credit and (not article.author or not source.public_thumbnail_license):
+            return None
         return canonical_url(article.image_url, source.image_hosts, source.homepage)
 
     def path(self, key: str, variant: str) -> Path:

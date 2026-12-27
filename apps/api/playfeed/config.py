@@ -24,6 +24,9 @@ class Source(BaseModel):
     enabled: bool = True
     allow_thumbnails: bool = False
     image_hosts: list[str] = Field(default_factory=list)
+    # Reviewed publisher license; no production permission is inferred from RSS availability.
+    public_thumbnail_license: Literal["https://creativecommons.org/licenses/by-sa/3.0/"] | None = None
+    require_thumbnail_credit: bool = False
 
     @field_validator("homepage", "feed_url")
     @classmethod

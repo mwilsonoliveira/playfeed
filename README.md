@@ -220,7 +220,7 @@ A opção cloud mantém os dados duráveis no Turso Cloud (libSQL), usa o Render
 
 ## Uso responsável e produção
 
-O Playfeed agrega metadados e direciona tráfego aos portais; não republica o corpo das matérias. As fontes e miniaturas estão configuradas para desenvolvimento: revise os termos e permissões de cada provedor antes de disponibilizar publicamente. A atribuição ao GamerPower permanece visível.
+O Playfeed agrega metadados e direciona tráfego aos portais; não republica o corpo das matérias. Na produção as miniaturas só aparecem para fontes com autorização documentada e atribuição disponível (spec 008). As demais usam o fallback visual até revisão dos termos e permissões. A atribuição ao GamerPower permanece visível.
 
 O espaço de publicidade é apenas uma área reservada de layout, sem integração com redes de anúncios. Não há contas, comentários ou admin de fontes neste MVP.
 

@@ -15,7 +15,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS articles (
   id TEXT PRIMARY KEY, title TEXT NOT NULL, url TEXT NOT NULL UNIQUE,
   source_id TEXT NOT NULL, source_name TEXT NOT NULL, language TEXT NOT NULL,
-  published_at TEXT NOT NULL, image_url TEXT, excerpt TEXT,
+  published_at TEXT NOT NULL, image_url TEXT, excerpt TEXT, author TEXT,
   search_title TEXT NOT NULL DEFAULT '', search_source TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS idx_articles_date ON articles(published_at DESC, id DESC);
@@ -83,7 +83,7 @@ class Database:
             with self.connection() as conn:
                 if self.read_only:
                     version = conn.execute("SELECT version FROM schema_version WHERE id=1").fetchone()
-                    if not version or version[0] != 3:
+                    if not version or version[0] not in (3, 4):
                         raise RuntimeError("Initialize the remote database with the collector before serving")
                     conn.execute("SELECT search_title, search_source FROM articles LIMIT 1")
                     return
@@ -91,10 +91,11 @@ class Database:
                 conn.execute("BEGIN IMMEDIATE")
                 self._many(conn, [(sql.strip(), ()) for sql in SCHEMA.split(";") if sql.strip()])
                 version = conn.execute("SELECT version FROM schema_version WHERE id=1").fetchone()
-                if not version or version[0] < 3:
+                if not version or version[0] < 4:
                     self._migrate_search(conn)
-                    conn.execute("INSERT INTO schema_version VALUES (1,3) ON CONFLICT(id) DO UPDATE SET version=3")
-                elif version[0] != 3:
+                    self._migrate_attribution(conn)
+                    conn.execute("INSERT INTO schema_version VALUES (1,4) ON CONFLICT(id) DO UPDATE SET version=4")
+                elif version[0] != 4:
                     raise RuntimeError("Unsupported remote schema version")
             return
         self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -112,7 +113,8 @@ class Database:
                     conn.execute("UPDATE metadata SET revision=revision+1 WHERE id=1")
                 conn.execute("PRAGMA user_version=2")
             self._migrate_search(conn)
-            conn.execute("INSERT INTO schema_version VALUES (1,3) ON CONFLICT(id) DO UPDATE SET version=3")
+            self._migrate_attribution(conn)
+            conn.execute("INSERT INTO schema_version VALUES (1,4) ON CONFLICT(id) DO UPDATE SET version=4")
 
     def _migrate_search(self, conn):
         cols = {row["name"] for row in conn.execute("PRAGMA table_info(articles)")}
@@ -126,6 +128,12 @@ class Database:
         rows = conn.execute("SELECT id,title,source_name FROM articles WHERE search_title='' OR search_source=''").fetchall()
         self._many(conn, [("UPDATE articles SET search_title=?,search_source=? WHERE id=?",
                            (row["title"].casefold(), row["source_name"].casefold(), row["id"])) for row in rows])
+
+    def _migrate_attribution(self, conn):
+        columns = {row["name"] for row in conn.execute("PRAGMA table_info(articles)")}
+        if "author" not in columns:
+            conn.execute("ALTER TABLE articles ADD COLUMN author TEXT")
+            conn.execute("UPDATE source_state SET etag=NULL, last_modified=NULL WHERE source_id='gameblast'")
 
     def revision(self) -> int:
         with self.connection() as conn:
@@ -164,10 +172,10 @@ class Database:
             conn.execute("BEGIN IMMEDIATE")
             inserts = self._many(conn, [
                 ("""INSERT OR IGNORE INTO articles
-                   (id,title,url,source_id,source_name,language,published_at,image_url,excerpt,search_title,search_source)
-                   VALUES (:id,:title,:url,:source_id,:source_name,:language,:published_at,:image_url,:excerpt,
+                   (id,title,url,source_id,source_name,language,published_at,image_url,excerpt,author,search_title,search_source)
+                   VALUES (:id,:title,:url,:source_id,:source_name,:language,:published_at,:image_url,:excerpt,:author,
                            :search_title,:search_source)""",
-                 {**article.model_dump(), "search_title": article.title.casefold(),
+                 {**article.model_dump(exclude={"thumbnail_license"}), "search_title": article.title.casefold(),
                   "search_source": article.source_name.casefold()}) for article in articles
             ])
             inserted = sum(result.rowcount for result in inserts)
@@ -176,6 +184,10 @@ class Database:
                 if not result.rowcount and article.image_url:
                     updates.append(("UPDATE articles SET image_url=? WHERE url=? AND image_url IS NOT ?",
                                     (article.image_url, article.url, article.image_url)))
+                if not result.rowcount and article.source_id == "gameblast":
+                    # A later removed/mismatched attribution must revoke the public thumbnail.
+                    updates.append(("UPDATE articles SET author=? WHERE url=? AND author IS NOT ?",
+                                    (article.author, article.url, article.author)))
                 if not result.rowcount and article.excerpt:
                     updates.append(("UPDATE articles SET excerpt=? WHERE url=? AND excerpt IS NOT ?",
                                     (article.excerpt, article.url, article.excerpt)))
@@ -217,7 +229,7 @@ class Database:
     def feed(self, sources: list[Source], q: str, source: str | None, offset: int, limit: int) -> Feed:
         if not self.turso_url or not self.read_only or q.strip() or offset:
             return self._query_feed(sources, q, source, offset, limit)
-        key = (source, limit, tuple((s.id, s.enabled, s.priority, s.allow_thumbnails) for s in sources))
+        key = (source, limit, tuple((s.id, s.enabled, s.priority, s.allow_thumbnails, s.require_thumbnail_credit, s.public_thumbnail_license) for s in sources))
         with self._lock:
             now = monotonic()
             cached = self._feed_cache.get(key)
@@ -284,11 +296,15 @@ class Database:
             ))
         checks = [states[s]["last_checked_at"] for s in enabled_ids if s in states]
         successes = [st.last_success_at for st in statuses if st.enabled and st.last_success_at]
-        thumbnail_sources = {s.id for s in enabled if s.allow_thumbnails}
+        thumbnail_sources = {s.id: s for s in enabled if s.allow_thumbnails}
         articles = [Article.model_validate(dict(row)) for row in items]
         for article in articles:
-            if article.source_id not in thumbnail_sources:
+            source_config = thumbnail_sources.get(article.source_id)
+            if not source_config or (source_config.require_thumbnail_credit and
+                                     (not article.author or not source_config.public_thumbnail_license)):
                 article.image_url = None
+            if article.image_url and source_config and article.author:
+                article.thumbnail_license = source_config.public_thumbnail_license
         return Feed(items=articles, total=total, offset=offset, limit=limit, revision=revision,
                     last_checked_at=max((v for v in checks if v), default=None),
                     last_success_at=max(successes, default=None), sources=statuses)

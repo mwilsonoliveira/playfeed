@@ -4,7 +4,7 @@ import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-rea
 import { useEffect, useState } from "react";
 import type { Article } from "@playfeed/contracts";
 import { formatDate } from "@/lib/feed";
-import { ArticleArt, theme } from "./article-card";
+import { ArticleArt, ThumbnailCredit, theme } from "./article-card";
 
 const ROTATION_MS = 7000;
 export function HighlightCarousel({ articles }: { articles: Article[] }) {
@@ -44,6 +44,7 @@ export function HighlightCarousel({ articles }: { articles: Article[] }) {
         <div className="highlight-content">
           <div className="highlight-kicker"><span className="highlight-tag">EM DESTAQUE</span><span>{article.source_name}</span></div>
           <h2>{article.title}</h2>
+          <ThumbnailCredit article={article}/>
           <div className="highlight-meta"><span>{formatDate(article.published_at)}</span><ArrowUpRight size={22} aria-hidden="true"/></div>
         </div>
       </a>
@@ -63,7 +64,7 @@ export function HighlightCarousel({ articles }: { articles: Article[] }) {
       {previews.map((item) => <button type="button" className="highlight-preview" key={item.id}
         aria-label={`Selecionar notícia: ${item.title}`} onClick={() => setSelected(item.id)}>
         <span className="highlight-preview-art news-card" data-theme={theme[item.source_id] || "default"}><ArticleArt article={item}/></span>
-        <span className="highlight-preview-copy"><span className="highlight-preview-source">{item.source_name}</span><strong>{item.title}</strong></span>
+        <span className="highlight-preview-copy"><span className="highlight-preview-source">{item.source_name}</span><strong>{item.title}</strong><ThumbnailCredit article={item}/></span>
         <ChevronRight className="highlight-preview-chevron" size={17} aria-hidden="true"/>
       </button>)}
     </div>}

@@ -1,4 +1,5 @@
 import hashlib
+import re
 from datetime import UTC, datetime
 from email.utils import parsedate_to_datetime
 from html.parser import HTMLParser
@@ -133,6 +134,31 @@ def child_text(node, names: tuple[str, ...]) -> str:
     return ""
 
 
+
+def publisher_credit(node, source: Source) -> str | None:
+    """Collect credit only for reviewed sources; never expose email addresses."""
+    if not source.public_thumbnail_license:
+        return None
+    for child in node:
+        if local_name(child.tag) not in ("creator", "author"):
+            continue
+        name = child_text(child, ("name",)) if len(child) else (child.text or "")
+        name = clean_title(name)
+        # Blogger RSS commonly represents authors as noreply@blogger.com (Name).
+        match = re.fullmatch(r"[^\s()]+@[^\s()]+\s*\(([^()]+)\)", name)
+        if match:
+            name = match.group(1).strip()
+        if not name or "@" in name or name.lower() in {"unknown", "anonymous", "noreply", "admin"}:
+            continue
+        name = name[:120]
+        # A separate media credit can indicate rights owned by another party.
+        credits = [clean_title(c.text or "") for c in node.iter() if c.tag == MEDIA + "credit"]
+        if any(credit and credit.casefold() not in {name.casefold(), source.name.casefold()} for credit in credits):
+            return None
+        return name
+    return None
+
+
 def article_link(node) -> str:
     for child in node:
         if local_name(child.tag) == "link":
@@ -249,6 +275,7 @@ def parse_feed(raw: bytes, source: Source) -> list[Article]:
         date = publication_date(child_text(node, ("pubDate", "published", "date", "updated")))
         if not title or not url or not date:
             continue
+        image_url = image_link(node, source)
         articles.append(Article(
             id=hashlib.sha256(url.encode()).hexdigest(),
             title=title,
@@ -257,7 +284,8 @@ def parse_feed(raw: bytes, source: Source) -> list[Article]:
             source_name=source.name,
             language=source.language,
             published_at=date,
-            image_url=image_link(node, source),
+            image_url=image_url,
             excerpt=article_excerpt(node),
+            author=publisher_credit(node, source) if image_url else None,
         ))
     return articles

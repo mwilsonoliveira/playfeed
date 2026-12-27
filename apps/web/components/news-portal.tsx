@@ -193,7 +193,8 @@ export function NewsPortal({ initial, initialGiveaways, initialNow }: { initial:
         </div>
       </section>
     </main>
-    <SiteFooter topHref="#noticias">As notícias pertencem aos respectivos portais. O Playfeed direciona você às publicações originais.</SiteFooter>
+    <SiteFooter topHref="#noticias">As notícias pertencem aos respectivos portais. O Playfeed direciona você às publicações originais. {" "}
+      Miniaturas GameBlast: conteúdo próprio sob <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>, redimensionado pelo Playfeed; consulte os <a href="https://www.gameblast.com.br/p/termos-de-uso.html" target="_blank" rel="noopener noreferrer">termos da fonte</a> e os direitos de terceiros.</SiteFooter>
     <BackToTop/>
   </>;
 }
