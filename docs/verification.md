@@ -141,3 +141,9 @@ Production setup (secrets, workflow first run, Render and Vercel smoke checks) i
 - PREVIEW-01/02/03: browser coverage updated for the two-link primary navigation, preserved news source controls, six newest preview offers, absence of store selector/header action, retained offers on failure, fewer/expired/empty offers, unavailable state, and keyboard navigation via Ver mais. The dedicated directory keeps its filter/search and full list.
 - PREVIEW-04: browser coverage checks ad order, sticky placement when the full column fits, normal flow when it does not, no nested scrollbar or mobile overflow, and reachability of the link below the sixth result.
 - No backend, provider, schema or dependency changes.
+
+## Coordinated release versioning (spec 012)
+
+- Local Ruff, ESLint, TypeScript, Pytest (54 passed), Vitest (8 passed) and production build passed. The pre-existing FastAPI test-client deprecation warning remains.
+- REL-01/02: the new isolated release-version test verifies all workspace manifests, FastAPI OpenAPI metadata, version-derived User-Agent and release documentation. No schema or dependency changes.
+- REL-03: the final PR commit is subject to the full hosted CI, including Playwright, before creating the release tag and merging into main.

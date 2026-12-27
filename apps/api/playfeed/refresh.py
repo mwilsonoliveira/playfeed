@@ -4,6 +4,7 @@ import logging
 
 import httpx
 
+from . import USER_AGENT
 from .collector import ingest_all
 from .config import Settings, read_sources
 from .db import Database
@@ -17,7 +18,7 @@ async def collect(db: Database, settings: Settings) -> int:
         count = await ingest_all(db, read_sources(settings.sources_path))
     finally:
         async with httpx.AsyncClient(timeout=12, follow_redirects=False,
-                                     headers={"User-Agent": "Playfeed/2.0", "Accept": "application/json"}) as client:
+                                     headers={"User-Agent": USER_AGENT, "Accept": "application/json"}) as client:
             await refresh(GiveawayStore(db), client)
     return count
 

@@ -13,5 +13,6 @@
 | 009 | [Legal pages and transparency](009-legal-pages.md) | Implemented locally; publication pending |
 | 010 | [Configurable thumbnail publication policy](010-thumbnail-policy.md) | Implemented locally; owner approved publication policy |
 | 011 | [Simplified navigation & six-game preview](011-navigation-and-six-game-preview.md) | Implemented; see [verification](../verification.md) |
+| 012 | [Monorepo release versioning](012-release-versioning.md) | Implemented; see [verification](../verification.md) |
 
 **Workflow:** discovery → spec & acceptance criteria → design/ADR when needed → tests → implementation → verification. Every requirement has an ID; tests refer to IDs. Specs take precedence over incidental implementation details; update them in the same PR if the agreed behavior changes.

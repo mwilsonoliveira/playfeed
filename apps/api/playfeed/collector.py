@@ -3,6 +3,7 @@ import logging
 
 import httpx
 
+from . import USER_AGENT
 from .config import Source
 from .db import Database
 from .images import ImageCache
@@ -54,7 +55,7 @@ async def ingest_all(db: Database, sources: list[Source], client: httpx.AsyncCli
     if client is None:
         client = httpx.AsyncClient(
             follow_redirects=False, timeout=httpx.Timeout(20),
-            headers={"User-Agent": "Playfeed/2.0 RSS reader", "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"},
+            headers={"User-Agent": f"{USER_AGENT} RSS reader", "Accept": "application/rss+xml, application/atom+xml, application/xml, text/xml"},
         )
     try:
         # Exact request order: Brazilian sources first, then international fallback.

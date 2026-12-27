@@ -8,6 +8,7 @@ import httpx
 from fastapi import FastAPI, Path, Query, Request, Response
 from fastapi.responses import StreamingResponse
 
+from . import USER_AGENT, __version__
 from .collector import scheduler
 from .config import Settings, read_sources
 from .db import Database
@@ -51,7 +52,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     async def lifespan(_app: FastAPI):
         await asyncio.to_thread(db.initialize)
         image_client = httpx.AsyncClient(timeout=12, follow_redirects=False,
-                                         headers={"User-Agent": "Playfeed/2.0 RSS thumbnail reader"})
+                                         headers={"User-Agent": f"{USER_AGENT} RSS thumbnail reader"})
         _app.state.images = ImageCache(db, sources, settings.db_path.parent / "image-cache", image_client)
         task = asyncio.create_task(scheduler(db, sources, settings.interval_seconds, _app.state.images)) if settings.scheduler_enabled else None
         offers_task = asyncio.create_task(giveaway_scheduler(giveaways, settings.interval_seconds)) if settings.scheduler_enabled else None
@@ -67,7 +68,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
                         await worker
             await image_client.aclose()
 
-    app = FastAPI(title="Playfeed API", version="2.0.0", lifespan=lifespan)
+    app = FastAPI(title="Playfeed API", version=__version__, lifespan=lifespan)
     app.state.db = db
 
     @app.get("/health")

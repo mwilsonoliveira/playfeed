@@ -9,6 +9,7 @@ from urllib.parse import urlsplit
 import httpx
 from pydantic import BaseModel
 
+from . import USER_AGENT
 from .db import Database
 
 URL = "https://www.gamerpower.com/api/giveaways?type=game&sort-by=date"
@@ -173,7 +174,7 @@ async def refresh(store: GiveawayStore, client: httpx.AsyncClient) -> None:
 
 async def giveaway_scheduler(store: GiveawayStore, interval: int) -> None:
     async with httpx.AsyncClient(timeout=12, follow_redirects=False,
-                                 headers={"User-Agent": "Playfeed/2.0", "Accept": "application/json"}) as client:
+                                 headers={"User-Agent": USER_AGENT, "Accept": "application/json"}) as client:
         while True:
             try:
                 await refresh(store, client)

@@ -1,6 +1,6 @@
 <div align="center">
 
-# 🎮 Playfeed 2.0
+# 🎮 Playfeed 2.1.0
 
 **O universo dos games em um só feed.**
 
@@ -13,7 +13,7 @@ e oportunidades de jogos grátis — com links diretos às fontes.
 ![Turborepo](https://img.shields.io/badge/Monorepo-Turborepo-17191a?style=flat-square&logo=turborepo)
 ![Spec-driven](https://img.shields.io/badge/Desenvolvimento-Spec%20Driven-c4f568?style=flat-square&labelColor=17191a)
 
-[Funcionalidades](#funcionalidades) · [Arquitetura](#arquitetura) · [Começar](#come%C3%A7ando) · [Testes](#qualidade-e-testes) · [Specs](#spec-driven-development)
+[Funcionalidades](#funcionalidades) · [Arquitetura](#arquitetura) · [Começar](#come%C3%A7ando) · [Testes](#qualidade-e-testes) · [Specs](#spec-driven-development) · [Changelog](CHANGELOG.md)
 
 </div>
 
